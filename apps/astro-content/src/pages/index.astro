@@ -86,16 +86,17 @@ const lawnProducts = allProducts.filter((p) =>
   tagIncludes(p, ['lawn', 'turf', 'grass', 'soil', 'garden'])
 )
 
-// Featured: 8 curated SKUs weighted by segment revenue (5 poultry, 2 turf, 1 waste)
+// Featured: 8 curated SKUs (2 lawn & soil, 5 poultry, 1 waste). Lawn & Garden leads
+// because search's job is L&G direct sales (Mike, 2026-12-07).
 const CURATED_HANDLES = [
-  'poultry-probiotic',                          // Big Ole Bird (Bill) — $21K Shopify
-  'catalyst-poultry-vitamin',                   // Catalyst Vitamins (Betty) — $12K
-  'torched-all-natural-weed-killer',            // Torched (Taylor) — $8K
-  'poultry-litter-amendment',                   // Litter Life (Bill) — $4K
-  'hen-helper',                                  // Hen Helper (Betty) — $5K
-  'apple-cider-vinegar-for-chickens',           // Mother Load ACV (Bill) — $4K
-  'natural-mite-control-livestock-poultry',     // Desecticide (Betty) — $3K
-  'pour-the-port-septic-tank-treatment',        // PORT (Sam) — $3K, 88% margin
+  'torched-all-natural-weed-killer',            // Torched (Taylor)
+  'genesis',                                    // Genesis soil conditioner (Taylor)
+  'poultry-probiotic',                          // Big Ole Bird (Bill)
+  'catalyst-poultry-vitamin',                   // Catalyst Vitamins (Betty)
+  'poultry-litter-amendment',                   // Litter Life (Bill)
+  'hen-helper',                                  // Hen Helper (Betty)
+  'apple-cider-vinegar-for-chickens',           // Mother Load ACV (Bill)
+  'pour-the-port-septic-tank-treatment',        // PORT (Sam)
 ]
 // Tag-based getBestFor() labels these "Backyard flock health" — wrong for both.
 const BEST_FOR_OVERRIDES: Record<string, string> = {
@@ -813,18 +814,18 @@ function getProducts(filter: string) {
           <div class="grid gap-5 sm:grid-cols-3">
             {[
               {
-                href: '/poultry/',
-                image: 'poultry/broilers/broiler_farm_sxnkd0',
-                alt: 'Commercial broiler farm — poultry programs',
-                title: 'Poultry',
-                desc: 'For commercial complexes and backyard flocks.',
-              },
-              {
                 href: '/lawn/',
                 image: 'heroes/lawn_result_ait3ra',
                 alt: 'Healthy green turf — organic lawn care',
                 title: 'Turf & Soil',
                 desc: 'For lawn pros, golf courses, and homeowners.',
+              },
+              {
+                href: '/poultry/',
+                image: 'poultry/broilers/broiler_farm_sxnkd0',
+                alt: 'Commercial broiler farm — poultry programs',
+                title: 'Poultry',
+                desc: 'For commercial complexes and backyard flocks.',
               },
               {
                 href: '/products/waste-treatment/',
@@ -937,7 +938,7 @@ function getProducts(filter: string) {
           <div class="mx-auto max-w-6xl">
             <div class="mb-10 text-center">
               <h2 class="font-heading text-3xl uppercase" style="color: var(--color-title);">
-                Top Sellers for Poultry, Turf & Waste
+                Top Sellers for Turf, Poultry & Waste
               </h2>
               <p class="mt-3 text-gray-500">
                 Start with the products growers and homeowners buy most often.
