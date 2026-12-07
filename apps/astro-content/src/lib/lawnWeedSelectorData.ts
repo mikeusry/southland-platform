@@ -151,7 +151,6 @@ export function getSelectorResult(answers: Record<string, string>): SelResult {
   }
 
   if (answers.goal === 'docs' || products.length) {
-    reads.push({ href: '/how-to-use/torched/', label: 'Torched how-to handbook' })
     reads.push({
       href: '/products/torched-all-natural-weed-killer/',
       label: 'Torched product page + SDS path',
