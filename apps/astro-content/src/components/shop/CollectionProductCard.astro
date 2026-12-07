@@ -99,8 +99,17 @@ function isCommercialPoultryPersona(): boolean {
 }
 
 // "Best for:" line based on product tags/type
+// Handle-level labels for products whose Shopify tags send them down the wrong branch.
+// Same labels as the homepage BEST_FOR_OVERRIDES, so collection and hub pages match it.
+const BEST_FOR_BY_HANDLE: Record<string, string> = {
+  'torched-all-natural-weed-killer': 'Weeds around kids, pets & the coop',
+  'poultry-litter-amendment': 'Ammonia in the coop or poultry house',
+}
+
 function getBestFor(): string | null {
   if (bestForOverride) return bestForOverride
+  const byHandle = BEST_FOR_BY_HANDLE[product.handle]
+  if (byHandle) return byHandle
 
   const tags = product.tags.map((t) => t.toLowerCase())
   const title = product.title.toLowerCase()
