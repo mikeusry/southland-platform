@@ -33,6 +33,11 @@ export async function getStaticPaths() {
 const { post, slug: postSlug } = Astro.props
 const { Content, headings } = await render(post)
 
+// seoTitle / seoDescription override the document title and meta description.
+// The H1, breadcrumb, and deck stay on title and description.
+const pageTitle = post.data.seoTitle || post.data.title
+const metaDescription = post.data.seoDescription || post.data.description
+
 const siteUrl = import.meta.env.PUBLIC_SITE_URL || 'https://southlandorganics.com'
 
 // Reading time estimate (~238 words per minute)
@@ -157,7 +162,7 @@ const articleSchema = {
   '@context': 'https://schema.org',
   '@type': 'BlogPosting',
   headline: post.data.title,
-  description: post.data.description,
+  description: metaDescription,
   datePublished: new Date(post.data.publishDate).toISOString(),
   dateModified: post.data.updatedDate
     ? new Date(post.data.updatedDate).toISOString()
@@ -373,10 +378,10 @@ const firstTouchSegment = segmentForBlog(post.data.segment)
 ---
 
 <BaseLayout
-  title={post.data.title}
-  description={post.data.description.length > 160
-    ? post.data.description.slice(0, 157) + '...'
-    : post.data.description}
+  title={pageTitle}
+  description={metaDescription.length > 160
+    ? metaDescription.slice(0, 157) + '...'
+    : metaDescription}
   ogImage={post.data.featuredImage}
   ogType="article"
   schema={articleSchema}
