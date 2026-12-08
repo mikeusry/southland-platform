@@ -290,6 +290,24 @@ export default function ComparisonTool() {
                 View Product
               </a>
             </div>
+            {result.nextProduct && (
+              <div className="mt-4 flex items-start justify-between gap-4 border-t border-gray-100 pt-4">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    Buy next
+                  </p>
+                  <p className="text-lg font-semibold text-[#2C5234]">{result.nextProduct.name}</p>
+                  <p className="mt-1 text-sm text-gray-600">{result.nextProduct.reason}</p>
+                </div>
+                <a
+                  href={`/products/${result.nextProduct.handle}/`}
+                  onClick={() => trackComparisonCtaClicked('cart')}
+                  className="shrink-0 rounded-md border border-[#2C5234] px-4 py-2 text-sm font-semibold text-[#2C5234] transition-colors hover:bg-green-50"
+                >
+                  {`View ${result.nextProduct.name}`}
+                </a>
+              </div>
+            )}
           </div>
 
           {/* CTAs */}

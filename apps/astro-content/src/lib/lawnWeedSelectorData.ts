@@ -86,11 +86,26 @@ export const SELECTOR_QUESTIONS: SelQuestion[] = [
   },
 ]
 
+function genesisNext(products: SelProduct[]): SelProduct[] {
+  const hasTorched = products.some((p) => p.handle.startsWith('torched'))
+  const hasGenesis = products.some((p) => p.handle === 'genesis')
+  if (!hasTorched || hasGenesis) return products
+  return [
+    ...products,
+    {
+      handle: 'genesis',
+      name: 'Genesis',
+      reason:
+        'What a homeowner buys next. Soil biology for the lawn. Not a contact weed killer and not a substitute for Torched.',
+    },
+  ]
+}
+
 export function getSelectorResult(answers: Record<string, string>): SelResult {
   const products: SelProduct[] = []
   const reads: { href: string; label: string }[] = []
   const boundaries = [
-    'Torched is a contact desiccant (FIFRA 25b minimum-risk category) — not a systemic herbicide and not USDA Organic.',
+    'Torched is a contact desiccant (FIFRA 25b minimum-risk category) — not a systemic herbicide. Approved for use by some certifiers. “All natural” on the label is not a certification.',
     'We do not claim Torched matches glyphosate kill rates. Follow the current label for mix, weather, and site limits.',
     '“Near chickens” is not a free pass — keep animals off treated surfaces until dry / as the label requires.',
   ]
@@ -117,7 +132,7 @@ export function getSelectorResult(answers: Record<string, string>): SelResult {
       handle: 'torched-all-natural-weed-killer',
       name: 'Torched',
       reason:
-        'Contact weed control for many hardscape and fence-line jobs — confirm site fit on the PDP and label.',
+        'Weeds gone on contact for many hardscape and fence-line jobs. Confirm site fit on the product page and the label.',
     })
   }
 
@@ -162,14 +177,14 @@ export function getSelectorResult(answers: Record<string, string>): SelResult {
       headline: 'Beds and food plants need extra care',
       summary:
         'Do not assume “natural” means safe on everything. Check the Torched label for site restrictions before spraying near ornamentals or edibles.',
-      products: [
+      products: genesisNext([
         {
           handle: 'torched-all-natural-weed-killer',
           name: 'Torched (verify site fit)',
           reason:
             'Only if the label supports your exact site. When unsure, ask support before you spray.',
         },
-      ],
+      ]),
       reads: [
         { href: '/products/torched-all-natural-weed-killer/', label: 'Torched PDP / FAQ' },
         { href: '/contact/', label: 'Ask before you spray' },
@@ -182,7 +197,7 @@ export function getSelectorResult(answers: Record<string, string>): SelResult {
     headline: products.length ? 'Start with these paths' : 'Read before you buy',
     summary:
       'This selector routes you to claim-safe pages. Mix rates and re-entry live on the label and handbook — not in this tool.',
-    products,
+    products: genesisNext(products),
     reads: reads.length
       ? reads
       : [{ href: '/lawn/torched-comparison-center/', label: 'Torched comparison center' }],
