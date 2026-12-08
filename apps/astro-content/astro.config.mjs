@@ -136,6 +136,7 @@ export default defineConfig({
         !page.includes('/how-to-use/torched') &&
         !page.includes('/cart/') &&
         !page.includes('/search/') &&
+        !page.includes('/links/') &&
         !page.includes('/referral/') &&
         !page.includes('/rewards/'),
     }),

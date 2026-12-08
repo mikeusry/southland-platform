@@ -23,6 +23,8 @@ const REDIRECTS: Record<string, string> = {
   '/collections/homeowners': '/lawn/homeowners/',
   '/collections/landscapers': '/lawn/landscapers/',
   '/collections/turf': '/lawn/turf-pros/',
+  '/collections/lawn': '/lawn/',
+  '/collections/lawn-and-garden': '/lawn/',
   '/collections/crops': '/agriculture/crops/',
   '/collections/produce': '/agriculture/produce/',
   '/collections/pig-and-swine-supplements': '/livestock/swine/',
