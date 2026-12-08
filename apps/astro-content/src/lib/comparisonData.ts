@@ -43,6 +43,12 @@ export interface ComparisonResult {
     handle: string
     reason: string
   }
+  /** Homeowner follow-on. Not a second weed killer. */
+  nextProduct?: {
+    name: string
+    handle: string
+    reason: string
+  }
   conventionalAlternative: string
   bottomLine: string
 }
@@ -335,32 +341,39 @@ function getTurfComparison(
   if (goal === 'pest-control') {
     scenarioRows.push(
       {
-        criteria: 'Environmental safety',
-        biological: 'Safe for kids, pets, waterways — no restrictions',
+        criteria: 'After you spray',
+        biological: 'Return once the spray is dry. No soil residue.',
         conventional: 'Re-entry intervals, buffer zones near water',
         advantage: 'biological',
       },
       {
-        criteria: 'Target specificity',
-        biological: 'Contact-based — affects targeted weeds/pests only',
-        conventional: 'Systemic — may affect non-target organisms',
-        advantage: 'biological',
+        criteria: 'What it hits',
+        biological: 'Contact — burns the green leaf it coats, including grass if you hit it',
+        conventional: 'Systemic — moves in the plant and can keep ground bare longer',
+        advantage: 'neutral',
       }
     )
 
     return {
-      headline: 'Natural vs. Chemical Weed & Pest Control',
+      headline: 'Weeds Gone: Contact Spray vs Systemic Herbicide',
       summary:
-        'Both approaches control weeds and pests. Natural products use contact-based mechanisms; chemical products use systemic action.',
+        'Torched burns the foliage it coats and leaves no soil residue. A systemic herbicide is a different tool. Genesis is the soil purchase after the weeds, and it is not a weed killer.',
       rows: [...scenarioRows, ...baseRows],
       biologicalProduct: {
         name: 'Torched',
         handle: 'torched-all-natural-weed-killer',
-        reason: 'Natural weed killer safe for all environments. No re-entry restrictions.',
+        reason:
+          'Weeds gone on contact. Clove and mint oil. One gallon of concentrate makes 12-16 gallons of spray. No glyphosate and no soil residue.',
+      },
+      nextProduct: {
+        name: 'Genesis',
+        handle: 'genesis',
+        reason:
+          'What a homeowner buys next. Soil biology for the lawn. Not a contact weed killer and not a substitute for Torched.',
       },
       conventionalAlternative: 'Synthetic herbicides (glyphosate, 2,4-D)',
       bottomLine:
-        'Torched is best fit when safety around kids, pets, and waterways is a priority. Synthetic herbicides may provide broader systemic control but carry restrictions.',
+        'Torched is the first purchase when the job is weeds gone on the foliage you spray. It is not systemic. Approved for use by some certifiers. “All natural” on the label is not a certification. Genesis is the soil biological after that.',
     }
   }
 
