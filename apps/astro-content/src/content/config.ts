@@ -169,6 +169,10 @@ const blogCollection = defineCollection({
     publishDate: z.coerce.date(),
     updatedDate: z.coerce.date().optional(), // For "Last updated" display
     description: z.string(),
+    // Document <title> and meta description. The on-page H1 stays `title`
+    // and the deck under it stays `description`.
+    seoTitle: z.string().optional(),
+    seoDescription: z.string().optional(),
     // E-E-A-T: Author and Reviewer as team member slugs
     author: z.string().optional(), // Team member slug (e.g., "mike-usry")
     reviewer: z.string().optional(), // Team member who reviewed/fact-checked

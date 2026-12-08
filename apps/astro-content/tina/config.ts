@@ -86,6 +86,21 @@ export default defineConfig({
           },
           {
             type: "string",
+            name: "seoTitle",
+            label: "SEO Title",
+            description: "Optional document title. The on-page H1 stays the Title field.",
+          },
+          {
+            type: "string",
+            name: "seoDescription",
+            label: "SEO Description",
+            description: "Optional meta description. The on-page summary stays the Description field.",
+            ui: {
+              component: "textarea",
+            },
+          },
+          {
+            type: "string",
             name: "author",
             label: "Author",
             description: "Team member slug who wrote this article",
