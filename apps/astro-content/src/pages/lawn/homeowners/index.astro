@@ -115,7 +115,7 @@ const jobs = [
       getProduct('turf-revival'),
     ].filter(Boolean),
     proof: 'Zero synthetic chemicals, safe for kids & pets immediately after application',
-    proofSource: 'USDA Organic certified ingredients',
+    proofSource: 'Approved for Use',
     recommended: false,
     icon: `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>`,
   },
@@ -139,7 +139,7 @@ const objections =
         {
           question: 'Is this safe for my kids and pets?',
           answer:
-            'Yes. Every product is made from natural, USDA Organic certified ingredients. No synthetic chemicals, no warning labels telling you to keep kids off the lawn for 48 hours. Your family can be on the grass immediately after application.',
+            'Yes. Every product is made from natural ingredients and is Approved for Use. No synthetic chemicals, no warning labels telling you to keep kids off the lawn for 48 hours. Your family can be on the grass immediately after application.',
         },
         {
           question: "I don't know anything about soil biology. Is this complicated?",
@@ -295,7 +295,7 @@ const reviewAggregates = await fetchAllAggregates(getServerEnv(Astro.locals, 'KL
                 stroke-width="2"
                 d="M9 12l2 2 4-4"></path>
             </svg>
-            USDA Organic
+            Approved for Use
           </span>
           <span class="flex items-center gap-1.5">
             <svg
@@ -466,7 +466,7 @@ const reviewAggregates = await fetchAllAggregates(getServerEnv(Astro.locals, 'KL
                   stroke-width="2"
                   d="M9 12l2 2 4-4"></path>
               </svg>
-              USDA Organic certified
+              Approved for Use
             </span>
             <span
               class="inline-flex items-center gap-1.5 rounded-full bg-[#44883E]/10 px-3 py-1 text-sm font-medium text-[#2C5234]"
@@ -718,7 +718,7 @@ const reviewAggregates = await fetchAllAggregates(getServerEnv(Astro.locals, 'KL
         <div class="text-center">
           <div class="text-3xl font-bold text-green-300 md:text-4xl">Zero</div>
           <div class="mt-1 text-sm font-medium text-white">Synthetic chemicals</div>
-          <div class="mt-0.5 text-xs text-green-200/70">USDA Organic certified</div>
+          <div class="mt-0.5 text-xs text-green-200/70">Approved for Use</div>
         </div>
         <div class="text-center">
           <div class="text-3xl font-bold text-green-300 md:text-4xl">15+ yr</div>
