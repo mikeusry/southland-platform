@@ -12,6 +12,7 @@ import {
   submitLead,
   trackComparisonCtaClicked,
   trackComparisonEvidenceExpanded,
+  trackComparisonNextProductClicked,
   trackComparisonScenarioSet,
   trackEmailSubmitted,
   trackResultViewed,
@@ -301,7 +302,7 @@ export default function ComparisonTool() {
                 </div>
                 <a
                   href={`/products/${result.nextProduct.handle}/`}
-                  onClick={() => trackComparisonCtaClicked('cart')}
+                  onClick={() => trackComparisonNextProductClicked(result.nextProduct!.handle)}
                   className="shrink-0 rounded-md border border-[#2C5234] px-4 py-2 text-sm font-semibold text-[#2C5234] transition-colors hover:bg-green-50"
                 >
                   {`View ${result.nextProduct.name}`}

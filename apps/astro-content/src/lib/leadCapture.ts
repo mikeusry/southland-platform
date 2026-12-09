@@ -446,3 +446,11 @@ export function trackComparisonCtaClicked(ctaType: 'calculator' | 'rep' | 'cart'
     cta_type: ctaType,
   })
 }
+
+/** "Buy next" link in a comparison result. Not a cart click. */
+export function trackComparisonNextProductClicked(productHandle: string): void {
+  pushEvent({
+    event: 'comparison_next_product_clicked',
+    product_handle: productHandle,
+  })
+}
