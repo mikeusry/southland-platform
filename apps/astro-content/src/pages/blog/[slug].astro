@@ -391,6 +391,7 @@ const firstTouchSegment = segmentForBlog(post.data.segment)
     : new Date(post.data.publishDate).toISOString()}
   articleAuthor={author?.name}
   articleSection={segmentLabels[post.data.segment || 'general']}
+  noIndex={post.data.noindex}
 >
   {
     /* First-touch: stamp sl_segment from the article's segment (no visual band —

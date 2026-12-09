@@ -50,6 +50,25 @@ function getProductSitemapUrls() {
   return [...slugs].map((s) => `${SITE_URL}/products/${s}/`)
 }
 
+// Blog posts with noindex: true had no impressions in the 28-day Search Console
+// window (2026-11-11 through 2026-12-08). Keep them out of the sitemap.
+function getNoindexBlogUrls() {
+  const dir = join(dirname(fileURLToPath(import.meta.url)), 'src/content/blog')
+  const urls = new Set()
+  for (const file of readdirSync(dir)) {
+    if (!file.endsWith('.mdx') && !file.endsWith('.md')) continue
+    const raw = readFileSync(join(dir, file), 'utf8')
+    const fm = raw.match(/^---\r?\n([\s\S]*?)\r?\n---/)
+    if (!fm || !/^noindex:\s*true\s*$/m.test(fm[1])) continue
+    const slug = file.replace(/\.mdx?$/, '')
+    urls.add(`${SITE_URL}/blog/${slug}/`)
+    urls.add(`${SITE_URL}/blog/${slug}`)
+  }
+  return urls
+}
+
+const NOINDEX_BLOG_URLS = getNoindexBlogUrls()
+
 const POLICY_SITEMAP_URLS = [
   `${SITE_URL}/pages/privacy-policy/`,
   `${SITE_URL}/pages/terms-of-service/`,
@@ -129,6 +148,7 @@ export default defineConfig({
     sitemap({
       customPages: [...getProductSitemapUrls(), ...POLICY_SITEMAP_URLS],
       filter: (page) =>
+        !NOINDEX_BLOG_URLS.has(page) &&
         !page.includes('/admin/') &&
         !page.includes('/account') &&
         !page.includes('/survey/') &&

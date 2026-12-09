@@ -186,6 +186,8 @@ const blogCollection = defineCollection({
     // Parallel to muxPlaybackIds — ISO duration for VideoObject schema
     videoDurationSeconds: z.array(z.number()).optional(),
     draft: z.boolean().optional().default(false),
+    // Set only when the 28-day Search Console window has no impressions for this URL.
+    noindex: z.boolean().optional().default(false),
     // Shopify migration fields
     shopifyId: z.union([z.number(), z.string()]).optional(),
     shopifyHandle: z.string().optional(),

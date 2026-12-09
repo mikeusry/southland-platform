@@ -145,6 +145,13 @@ export default defineConfig({
             label: "Draft",
           },
           {
+            type: "boolean",
+            name: "noindex",
+            label: "No index",
+            description:
+              "On when this URL has no impressions in the Search Console window used for blog triage.",
+          },
+          {
             type: "number",
             name: "shopifyId",
             label: "Shopify ID",
