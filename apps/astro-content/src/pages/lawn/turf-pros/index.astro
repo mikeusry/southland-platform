@@ -39,11 +39,11 @@ const tinaDoc =
     (c) => c.data.handle === HANDLE || c.id.replace(/\.mdx?$/, '') === HANDLE,
   ) ?? null
 
-const title = tinaDoc?.data.title || 'Organic Turf Management Products for Pros'
-const seoTitle = 'Organic Lawn Care for Turf Pros | Southland Organics'
+const title = tinaDoc?.data.title || 'Professional Turf Soil'
+const seoTitle = 'Professional Turf Soil | Southland Organics'
 const seoDescription =
   tinaDoc?.data.seoDescription ||
-  'Organic turf management products that restore soil biology, deepen roots, and build resilient playing surfaces. Humic acid and microbial solutions for pros.'
+  'Professional turf soil that restores soil biology, deepens roots, and builds resilient playing surfaces. Humic acid and microbial solutions for pros.'
 const faq = tinaDoc?.data.faq ?? []
 const heroImage = tinaDoc?.data.heroImage ?? 'Southland Website/heroes/lawn_result_ait3ra'
 const Content = tinaDoc ? (await tinaDoc.render()).Content : null
