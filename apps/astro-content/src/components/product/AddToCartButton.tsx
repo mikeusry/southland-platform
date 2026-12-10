@@ -6,9 +6,10 @@
  */
 
 import { useState, useCallback, useEffect } from 'react'
-import type { ProductVariant, Money } from '@southland/shopify-storefront'
-import { addToCart } from '../../lib/cart'
-import { trackAddToCart } from '../../lib/ecommerce-events'
+import type { Cart, ProductVariant, Money } from '@southland/shopify-storefront'
+import { addToCart, goToCheckoutAfterStamp } from '../../lib/cart'
+import { trackAddToCart, trackBeginCheckout } from '../../lib/ecommerce-events'
+import { addedToCartLabel, handleCheckoutLinkClick } from '../../lib/checkout-link'
 import { gallonsFromVariant, pricePerGallon } from '../../lib/gallonsFromPackTitle'
 
 interface Props {
@@ -24,6 +25,13 @@ interface Props {
   initialVariantId?: string | null
   /** Show pack gallons and $/gal on gallon and case sizes. Skip quarts. */
   showPerGallon?: boolean
+  /**
+   * After a successful add, keep a "<product> added to cart" panel with a Checkout
+   * button and a Keep shopping link, instead of the 3-second "Added to cart!" label.
+   * Piloted on Torched (SEO OS Task 05, 2026-12-10): on phones the label was the only
+   * sign the add worked, and nothing pointed to checkout.
+   */
+  confirmOnAdd?: boolean
 }
 
 export function matchVariantId(variants: ProductVariant[], requested?: string | null): string {
@@ -78,6 +86,7 @@ export default function AddToCartButton({
   sizeNote,
   initialVariantId,
   showPerGallon = false,
+  confirmOnAdd = false,
 }: Props) {
   const [selectedVariantId, setSelectedVariantId] = useState(() =>
     matchVariantId(variants, initialVariantId)
@@ -86,6 +95,8 @@ export default function AddToCartButton({
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [confirmedCart, setConfirmedCart] = useState<Cart | null>(null)
+  const [confirmedLabel, setConfirmedLabel] = useState('')
 
   const selectedVariant = variants.find((v) => v.id === selectedVariantId)
   const isAvailable = selectedVariant?.availableForSale ?? false
@@ -118,6 +129,7 @@ export default function AddToCartButton({
     (variantId: string) => {
       setSelectedVariantId(variantId)
       setAdded(false)
+      setConfirmedCart(null)
       const variant = variants.find((v) => v.id === variantId)
       if (variant?.image?.url) {
         window.dispatchEvent(
@@ -132,6 +144,8 @@ export default function AddToCartButton({
     if (!selectedVariant || !isAvailable) return
     setAdding(true)
     setError(null)
+    // Hide the last confirmation so Checkout can't send a cart snapshot older than this add.
+    setConfirmedCart(null)
 
     try {
       const sellingPlanId = nexusSellingPlanId(selectedVariant)
@@ -143,7 +157,7 @@ export default function AddToCartButton({
         )
         throw new Error('this subscription is temporarily unavailable')
       }
-      await addToCart([
+      const cart = await addToCart([
         {
           merchandiseId: selectedVariant.id,
           quantity,
@@ -153,8 +167,15 @@ export default function AddToCartButton({
       ])
       // Cart mutation succeeded — confirm UX BEFORE tracking so a pixel
       // throw can never surface as "Failed to add to cart".
-      setAdded(true)
-      setTimeout(() => setAdded(false), 3000)
+      if (confirmOnAdd) {
+        setConfirmedLabel(
+          addedToCartLabel(productTitle, selectedVariant.title, quantity, hasMultipleVariants)
+        )
+        setConfirmedCart(cart)
+      } else {
+        setAdded(true)
+        setTimeout(() => setAdded(false), 3000)
+      }
 
       // Best-effort pixel emission. Never let a tracking bug break the cart.
       try {
@@ -180,7 +201,7 @@ export default function AddToCartButton({
     } finally {
       setAdding(false)
     }
-  }, [selectedVariant, isAvailable, quantity])
+  }, [selectedVariant, isAvailable, quantity, confirmOnAdd, productTitle, hasMultipleVariants])
 
   if (!selectedVariant) return null
 
@@ -323,6 +344,43 @@ export default function AddToCartButton({
                 : 'Add to Cart'}
         </button>
       </div>
+
+      {/* Post-add confirmation (pilot) */}
+      {confirmOnAdd && confirmedCart && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="rounded-md border border-green-200 bg-green-50 p-4"
+          data-testid="atc-confirmation"
+        >
+          <p className="text-sm font-medium text-gray-900">
+            <span aria-hidden="true" className="mr-1 text-green-700">
+              ✓
+            </span>
+            {confirmedLabel} added to cart
+          </p>
+          <a
+            href={confirmedCart.checkoutUrl}
+            onClick={(event) =>
+              handleCheckoutLinkClick(event, confirmedCart, {
+                track: trackBeginCheckout,
+                goToCheckout: goToCheckoutAfterStamp,
+                navigate: (url) => window.location.assign(url),
+              })
+            }
+            className="mt-3 block w-full rounded-md bg-brand-green-dark px-6 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-green-800"
+          >
+            Checkout
+          </a>
+          <button
+            type="button"
+            onClick={() => setConfirmedCart(null)}
+            className="mt-2 block w-full text-center text-sm text-brand-green-light hover:underline"
+          >
+            Keep shopping
+          </button>
+        </div>
+      )}
 
       {/* Error */}
       {error && <p className="text-sm text-red-600">{error}</p>}
