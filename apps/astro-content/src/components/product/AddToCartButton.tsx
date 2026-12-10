@@ -9,6 +9,7 @@ import { useState, useCallback, useEffect } from 'react'
 import type { Cart, ProductVariant, Money } from '@southland/shopify-storefront'
 import { addToCart, goToCheckoutAfterStamp } from '../../lib/cart'
 import { trackAddToCart, trackBeginCheckout } from '../../lib/ecommerce-events'
+import { addedToCartLabel, handleCheckoutLinkClick } from '../../lib/checkout-link'
 import { gallonsFromVariant, pricePerGallon } from '../../lib/gallonsFromPackTitle'
 
 interface Props {
@@ -167,13 +168,8 @@ export default function AddToCartButton({
       // Cart mutation succeeded — confirm UX BEFORE tracking so a pixel
       // throw can never surface as "Failed to add to cart".
       if (confirmOnAdd) {
-        const variantTitle = selectedVariant.title
         setConfirmedLabel(
-          `${quantity > 1 ? `${quantity} × ` : ''}${productTitle}${
-            hasMultipleVariants && variantTitle && variantTitle !== 'Default Title'
-              ? ` (${variantTitle})`
-              : ''
-          }`
+          addedToCartLabel(productTitle, selectedVariant.title, quantity, hasMultipleVariants)
         )
         setConfirmedCart(cart)
       } else {
@@ -365,31 +361,13 @@ export default function AddToCartButton({
           </p>
           <a
             href={confirmedCart.checkoutUrl}
-            onClick={(event) => {
-              // Same path as the cart page: track, then stamp Google click ids before leaving.
-              trackBeginCheckout(
-                confirmedCart.lines,
-                confirmedCart.cost.totalAmount.amount,
-                confirmedCart.cost.totalAmount.currencyCode
-              )
-              if (
-                event.metaKey ||
-                event.ctrlKey ||
-                event.shiftKey ||
-                event.altKey ||
-                event.button !== 0
-              ) {
-                return
-              }
-              event.preventDefault()
-              void goToCheckoutAfterStamp(
-                confirmedCart.checkoutUrl,
-                (url) => {
-                  window.location.assign(url)
-                },
-                confirmedCart
-              )
-            }}
+            onClick={(event) =>
+              handleCheckoutLinkClick(event, confirmedCart, {
+                track: trackBeginCheckout,
+                goToCheckout: goToCheckoutAfterStamp,
+                navigate: (url) => window.location.assign(url),
+              })
+            }
             className="mt-3 block w-full rounded-md bg-brand-green-dark px-6 py-3 text-center text-sm font-semibold text-white transition-colors hover:bg-green-800"
           >
             Checkout
