@@ -35,6 +35,7 @@ const UNIT_LABELS: Record<Unit, string> = {
   sqft: 'sq ft',
   acres: 'Acres',
   houses: 'Houses',
+  water_gallons: 'Gallons of water',
 }
 
 // =============================================================================
@@ -325,7 +326,7 @@ export default function ApplicationRateCalculator({
                     : product.handle === 'pour-the-port-septic-tank-treatment'
                       ? 'Number of Months'
                       : product.handle === 'torched-all-natural-weed-killer'
-                        ? 'Gallons of Spray Mix'
+                        ? 'Gallons of Water'
                         : 'Area'}
                 </label>
                 <div className="flex gap-2">
@@ -333,7 +334,7 @@ export default function ApplicationRateCalculator({
                     id="arc-area"
                     type="number"
                     min={0}
-                    step={unit === 'acres' ? 0.25 : 1}
+                    step={unit === 'water_gallons' ? 'any' : unit === 'acres' ? 0.25 : 1}
                     value={area || ''}
                     onChange={(e) => {
                       const v = parseFloat(e.target.value)
@@ -424,13 +425,14 @@ export default function ApplicationRateCalculator({
                       htmlFor="arc-onhand"
                       className="mb-1.5 block text-sm font-semibold text-gray-700"
                     >
-                      Amount on Hand
+                      {unit === 'water_gallons' ? 'Concentrate on Hand' : 'Amount on Hand'}
                     </label>
                     <div className="flex items-center gap-2">
                       <input
                         id="arc-onhand"
                         type="number"
                         min={0}
+                        step={unit === 'water_gallons' ? 'any' : 1}
                         value={onHand || ''}
                         onChange={(e) => {
                           const v = parseFloat(e.target.value)
@@ -501,7 +503,11 @@ export default function ApplicationRateCalculator({
 
           {product && !result && (
             <div className="flex items-center justify-center rounded-xl border border-dashed border-gray-300 bg-gray-50 p-12">
-              <p className="text-sm font-medium text-gray-500">Enter your area to see results</p>
+              <p className="text-sm font-medium text-gray-500">
+                {unit === 'water_gallons'
+                  ? 'Enter gallons of water to see results'
+                  : 'Enter your area to see results'}
+              </p>
             </div>
           )}
 
@@ -568,7 +574,7 @@ export default function ApplicationRateCalculator({
                     {result.application.scopeExplanation}
                   </p>
                   {result.purchase && (
-                    <div className="mt-3 flex items-baseline justify-between">
+                    <div className="mt-3 flex items-baseline justify-between gap-2">
                       <p className="text-lg font-bold text-[#2C5234]">
                         ~${result.purchase.estimatedCost.toFixed(2)}
                       </p>
@@ -619,6 +625,10 @@ export default function ApplicationRateCalculator({
                       <p className="text-sm text-gray-600">{result.frequency}</p>
                     </div>
                   </div>
+                )}
+
+                {unit === 'water_gallons' && result.application.notes.length > 0 && (
+                  <p className="mt-3 text-sm text-gray-600">{result.application.notes.join(' ')}</p>
                 )}
 
                 {/* Assumptions */}
@@ -837,7 +847,7 @@ export default function ApplicationRateCalculator({
                         email,
                         firstName,
                         phone,
-                        message: `Application Rate Calculator: ${product.name} (${useCaseLabel}). Area: ${formatCoverage(area, unit)}. Need: ${containerSummary} (~$${result.purchase?.estimatedCost.toFixed(2) ?? '0'}). Scope: ${result.application.scope}. Path: ${result.buyingPath}.`,
+                        message: `Application Rate Calculator: ${product.name} (${useCaseLabel}). ${unit === 'water_gallons' ? 'Water volume' : 'Area'}: ${formatCoverage(area, unit)}. Need: ${containerSummary} (~$${result.purchase?.estimatedCost.toFixed(2) ?? '0'}). Scope: ${result.application.scope}. Path: ${result.buyingPath}.`,
                       })
                     }}
                   >
