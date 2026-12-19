@@ -317,7 +317,7 @@ export const PRODUCTS: ProductConfig[] = [
     handle: 'torched-all-natural-weed-killer',
     name: 'Torched',
     segment: 'lawn',
-    applicationMethod: 'Mix concentrate in a pump sprayer (8-10 oz per gallon)',
+    applicationMethod: 'Mix concentrate in a pump sprayer (8-10 oz per gallon of water)',
     useCases: [
       {
         id: 'concentrate',
@@ -332,12 +332,12 @@ export const PRODUCTS: ProductConfig[] = [
         rate: 9,
         rateUnit: 'oz',
         perArea: 1,
-        perAreaUnit: 'sqft', // per gallon of spray mix — area input = gallons
+        perAreaUnit: 'water_gallons',
         rateMin: 8,
         rateMax: 10,
-        frequency: 'Reapply after 7-10 days for stubborn weeds',
+        frequency: 'If needed, re-treat hard-to-kill weeds after 5–7 days',
         notes:
-          'Apply on dry, sunny day. Avoid drift onto desirable plants. Needs 2-4 hours dry time.',
+          'Apply in warm, sunny, calm weather. Shield desirable plants. Re-treat if rain occurs within 24 hours.',
         rateSource: 'recommended',
       },
     ],
@@ -345,21 +345,21 @@ export const PRODUCTS: ProductConfig[] = [
       gal('1 Gallon Concentrate', 128, 74.0, 'gid://shopify/ProductVariant/43855976661237'),
       gal('2.5 Gallon Concentrate', 320, 149.0, 'gid://shopify/ProductVariant/29065856417890'),
     ],
-    defaultUnit: 'sqft',
+    defaultUnit: 'water_gallons',
     presets: [
       {
         id: 'torched-2gal',
-        label: '2 Gallons Spray Mix',
+        label: '2 Gallons of Water',
         description: 'Small yard spot treatment',
         area: 2,
-        unit: 'sqft',
+        unit: 'water_gallons',
       },
       {
         id: 'torched-5gal',
-        label: '5 Gallons Spray Mix',
+        label: '5 Gallons of Water',
         description: 'Full pump sprayer',
         area: 5,
-        unit: 'sqft',
+        unit: 'water_gallons',
       },
     ],
     thresholds: LAWN_THRESHOLDS,
