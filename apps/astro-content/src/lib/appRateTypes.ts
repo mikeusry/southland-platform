@@ -9,7 +9,7 @@
 // Enums & Unions
 // ---------------------------------------------------------------------------
 
-export type Unit = 'sqft' | 'acres' | 'houses'
+export type Unit = 'sqft' | 'acres' | 'houses' | 'water_gallons'
 
 export type Segment = 'lawn' | 'poultry' | 'home'
 
@@ -54,7 +54,7 @@ export interface RateRule {
 
 export interface ContainerSize {
   label: string
-  /** Size in the rate unit (e.g. 128 oz, 25 lbs) */
+  /** Size in packageUnit (e.g. 128 oz, 25 lbs) */
   amount: number
   /** Neutral unit for math — 'oz' for liquids, 'lbs' for granular, 'count' for bottles */
   packageUnit: string
