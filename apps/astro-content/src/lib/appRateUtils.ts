@@ -136,7 +136,7 @@ export function calculateApplication(
       ? {
           min: `${rule.rateMin} ${rule.rateUnit}`,
           max: `${rule.rateMax} ${rule.rateUnit}`,
-          label: `Label range: ${rule.rateMin}–${rule.rateMax} ${rule.rateUnit} per ${perAreaLabel}`,
+          label: `${product.handle === 'genesis' && rule.rateSource !== 'label_default' ? 'Lawn-program starting range' : 'Label range'}: ${rule.rateMin}–${rule.rateMax} ${rule.rateUnit} per ${perAreaLabel}`,
         }
       : null
 

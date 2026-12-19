@@ -11,6 +11,7 @@ import { addToCart, goToCheckoutAfterStamp } from '../../lib/cart'
 import { trackAddToCart, trackBeginCheckout } from '../../lib/ecommerce-events'
 import { addedToCartLabel, handleCheckoutLinkClick } from '../../lib/checkout-link'
 import { gallonsFromVariant, pricePerGallon } from '../../lib/gallonsFromPackTitle'
+import GenesisSizeGuide from './GenesisSizeGuide'
 
 interface Props {
   variants: ProductVariant[]
@@ -32,6 +33,7 @@ interface Props {
    * sign the add worked, and nothing pointed to checkout.
    */
   confirmOnAdd?: boolean
+  showOptionPrices?: boolean
 }
 
 export function matchVariantId(variants: ProductVariant[], requested?: string | null): string {
@@ -87,6 +89,7 @@ export default function AddToCartButton({
   initialVariantId,
   showPerGallon = false,
   confirmOnAdd = false,
+  showOptionPrices = false,
 }: Props) {
   const [selectedVariantId, setSelectedVariantId] = useState(() =>
     matchVariantId(variants, initialVariantId)
@@ -113,7 +116,7 @@ export default function AddToCartButton({
     if (!selectedVariant) return
     window.dispatchEvent(
       new CustomEvent('pdp-variant-price', {
-        detail: { formatted: formatPrice(selectedVariant.price) },
+        detail: { formatted: formatPrice(selectedVariant.price), title: selectedVariant.title },
       })
     )
   }, [selectedVariant])
@@ -207,10 +210,22 @@ export default function AddToCartButton({
 
   return (
     <div className="space-y-4">
+      {productHandle === 'genesis' && (
+        <GenesisSizeGuide
+          variants={variants}
+          onChoose={(id, packQuantity) => {
+            handleVariantChange(id)
+            setQuantity(packQuantity)
+            document
+              .getElementById('pdp-size-options')
+              ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+          }}
+        />
+      )}
       {sizeNote && !hasMultipleVariants && <p className="text-xs text-gray-600">{sizeNote}</p>}
       {/* Variant selector */}
       {hasMultipleVariants && (
-        <div className="space-y-3">
+        <div id="pdp-size-options" className="space-y-3">
           {optionNames.length === 1 ? (
             // Single option dimension — render as buttons
             <div>
@@ -231,6 +246,7 @@ export default function AddToCartButton({
                       type="button"
                       onClick={() => handleVariantChange(variant.id)}
                       disabled={isDisabled}
+                      aria-pressed={isSelected}
                       className={`rounded-md border px-4 py-2 text-sm font-medium transition-colors ${
                         isSelected
                           ? 'border-brand-green-dark bg-brand-green-dark text-white'
@@ -240,6 +256,11 @@ export default function AddToCartButton({
                       }`}
                     >
                       <span className="block">{optionValue ?? variant.title}</span>
+                      {showOptionPrices && (
+                        <span className="block text-xs font-normal">
+                          {formatPrice(variant.price)}
+                        </span>
+                      )}
                       {chipPack && (
                         <span
                           className={`mt-0.5 block text-xs font-normal ${

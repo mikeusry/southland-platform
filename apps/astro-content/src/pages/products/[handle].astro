@@ -117,6 +117,19 @@ const matchedVariant = requestedVariant
     })
   : null
 const initialImageUrl = matchedVariant?.image?.url ?? null
+const hasLawnSizeGuide = product.handle === 'genesis'
+const initiallySelected =
+  matchedVariant ?? product.variants.find((v) => v.availableForSale) ?? product.variants[0]
+const entryVariant = product.variants
+  .filter((v) => v.availableForSale)
+  .reduce<
+    typeof initiallySelected | undefined
+  >((lowest, v) => (!lowest || Number(v.price.amount) < Number(lowest.price.amount) ? v : lowest), undefined)
+const packPrice = (v: Product['variants'][number]) =>
+  new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: v.price.currencyCode || 'USD',
+  }).format(Number(v.price.amount))
 
 // ── Fetch Klaviyo reviews (graceful — returns null on failure) ──────────────
 const klaviyoKey = getServerEnv(Astro.locals, 'KLAVIYO_API_KEY')
@@ -700,6 +713,25 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
 
     {/* S1: HERO — two-column, always */}
     <section id="pdp-hero" class="mx-auto max-w-6xl px-4 py-8 sm:py-12" data-section="pdp-hero">
+      {
+        hasLawnSizeGuide && entryVariant && initiallySelected && (
+          <div class="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-gray-700">
+            <span>
+              From {packPrice(entryVariant)} ({entryVariant.title})
+            </span>
+            <span id="lawn-selected-pack" aria-live="polite">
+              Selected: {initiallySelected.title} · {packPrice(initiallySelected)}
+            </span>
+            <a
+              id="lawn-size-help-link"
+              href="#pdp-size-guide"
+              class="font-semibold text-brand-green-light underline"
+            >
+              Help choosing a size
+            </a>
+          </div>
+        )
+      }
       <div class="grid gap-8 md:grid-cols-2 md:gap-12">
         {/* Left: Image gallery */}
         <div>
@@ -776,7 +808,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
             )
           }
           {
-            hasMultipleVariants && !matchedVariant && !isCommercialHouse && (
+            hasMultipleVariants && !matchedVariant && !isCommercialHouse && !hasLawnSizeGuide && (
               <p class="mt-4 text-sm text-gray-500">From {priceFormatted}</p>
             )
           }
@@ -853,6 +885,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
               sizeNote={tina?.buyBoxSizeNote}
               initialVariantId={requestedVariant}
               showPerGallon={isCommercialHouse}
+              showOptionPrices={hasLawnSizeGuide}
               confirmOnAdd={product.handle === 'torched-all-natural-weed-killer'}
             />
           </div>
@@ -1874,6 +1907,16 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
     if (!(event instanceof CustomEvent)) return
     const formatted = event.detail?.formatted
     if (stickyPrice && typeof formatted === 'string') stickyPrice.textContent = formatted
+    const selectedPack = document.getElementById('lawn-selected-pack')
+    const title = event.detail?.title
+    if (selectedPack && typeof title === 'string' && typeof formatted === 'string') {
+      selectedPack.textContent = `Selected: ${title} · ${formatted}`
+    }
+  })
+
+  document.getElementById('lawn-size-help-link')?.addEventListener('click', () => {
+    const guide = document.getElementById('pdp-size-guide')
+    if (guide instanceof HTMLDetailsElement) guide.open = true
   })
 
   // ── Persona CTA client-side swap ─────────────────────────────────────────
