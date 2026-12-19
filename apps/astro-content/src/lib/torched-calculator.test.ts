@@ -78,3 +78,21 @@ test('gallon-based rates and weight-based packs retain their native quantities',
   assert.equal(weight.excessAmount, 2)
   assert.equal(weight.excessUnit, 'lbs')
 })
+
+test('gallon-based poultry recommendations convert multi-pack purchases to ounces', () => {
+  const probiotic = calculateResult('poultry-probiotic', 'broiler-standard', 4, 'houses')!
+  assert.equal(probiotic.application.totalNeeded, 1.8)
+  assert.equal(probiotic.purchase?.estimatedCost, 86)
+  assert.ok(Math.abs((probiotic.purchase?.excessAmount ?? 0) - 25.6) < 0.001)
+  assert.deepEqual(probiotic.cartLines, [
+    { variantGid: 'gid://shopify/ProductVariant/13288245764', quantity: 2 },
+  ])
+
+  const litterLife = calculateResult('poultry-litter-amendment', 'standard', 1, 'houses')!
+  assert.equal(litterLife.application.totalNeeded, 10)
+  assert.equal(litterLife.purchase?.estimatedCost, 292)
+  assert.equal(litterLife.purchase?.excessAmount, 0)
+  assert.deepEqual(litterLife.cartLines, [
+    { variantGid: 'gid://shopify/ProductVariant/1219351716', quantity: 4 },
+  ])
+})

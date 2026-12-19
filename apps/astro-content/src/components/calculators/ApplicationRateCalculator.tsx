@@ -627,6 +627,10 @@ export default function ApplicationRateCalculator({
                   </div>
                 )}
 
+                {unit === 'water_gallons' && result.application.notes.length > 0 && (
+                  <p className="mt-3 text-sm text-gray-600">{result.application.notes.join(' ')}</p>
+                )}
+
                 {/* Assumptions */}
                 {result.application.assumptions.length > 0 && (
                   <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
