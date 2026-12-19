@@ -117,7 +117,7 @@ const matchedVariant = requestedVariant
     })
   : null
 const initialImageUrl = matchedVariant?.image?.url ?? null
-const hasLawnSizeGuide = product.handle === 'genesis'
+const hasLawnSizeGuide = ['genesis', 'omega-soil-activator'].includes(product.handle)
 const initiallySelected =
   matchedVariant ?? product.variants.find((v) => v.availableForSale) ?? product.variants[0]
 const entryVariant = product.variants

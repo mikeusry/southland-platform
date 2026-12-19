@@ -86,7 +86,7 @@ function toContainerUnits(amount: number, rateUnit: string, containerUnit: strin
   return amount
 }
 
-function inferContainerUnit(product: ProductConfig): string {
+function inferContainerUnit(product: Pick<ProductConfig, 'containers'>): string {
   const label = product.containers[0]?.label.toLowerCase() ?? ''
   if (label.includes('gal')) return 'gal'
   if (label.includes('oz')) return 'oz'
@@ -236,7 +236,7 @@ interface ContainerCombo {
  * With 2-4 container sizes and small max counts, this is fast.
  */
 export function optimizeContainers(
-  product: ProductConfig,
+  product: Pick<ProductConfig, 'containers' | 'maxContainerCount' | 'showAlternatives'>,
   totalNeeded: number,
   rateUnit: string
 ): PurchaseRecommendation | null {
