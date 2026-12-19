@@ -12,6 +12,8 @@ const ounces = (value: number) => `${Number(value.toFixed(1))} fl oz`
 const dollars = (value: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value)
 
+export const productHandle = 'omega-soil-activator'
+
 export default function OmegaSizeGuide({ variants, onChoose }: Props) {
   const [mode, setMode] = useState<OmegaMode>('tank')
   const [size, setSize] = useState('')

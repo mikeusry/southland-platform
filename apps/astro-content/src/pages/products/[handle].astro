@@ -18,6 +18,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro'
 import Breadcrumbs from '../../components/shared/Breadcrumbs.astro'
 import ImageGallery from '../../components/product/ImageGallery'
 import AddToCartButton from '../../components/product/AddToCartButton'
+import { getProductSizeGuide } from '../../components/product/productSizeGuides'
 import CollectionProductCard from '../../components/shop/CollectionProductCard.astro'
 import AccordionFaq from '../../components/shop/AccordionFaq.astro'
 import { isValidPersonaId, type PersonaId } from '../../lib/persona'
@@ -118,7 +119,7 @@ const matchedVariant = requestedVariant
   : null
 const initialImageUrl = matchedVariant?.image?.url ?? null
 const isTorched = product.handle === 'torched-all-natural-weed-killer'
-const hasLawnSizeGuide = ['genesis', 'omega-soil-activator'].includes(product.handle)
+const hasLawnSizeGuide = Boolean(getProductSizeGuide(product.handle))
 const showPackGuidance = isTorched || hasLawnSizeGuide
 const initiallySelected =
   matchedVariant ?? product.variants.find((v) => v.availableForSale) ?? product.variants[0]

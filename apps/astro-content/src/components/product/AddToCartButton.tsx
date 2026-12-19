@@ -11,8 +11,7 @@ import { addToCart, goToCheckoutAfterStamp } from '../../lib/cart'
 import { trackAddToCart, trackBeginCheckout } from '../../lib/ecommerce-events'
 import { addedToCartLabel, handleCheckoutLinkClick } from '../../lib/checkout-link'
 import { gallonsFromVariant, pricePerGallon } from '../../lib/gallonsFromPackTitle'
-import GenesisSizeGuide from './GenesisSizeGuide'
-import OmegaSizeGuide from './OmegaSizeGuide'
+import { getProductSizeGuide } from './productSizeGuides'
 
 interface Props {
   variants: ProductVariant[]
@@ -102,6 +101,7 @@ export default function AddToCartButton({
   const [confirmedCart, setConfirmedCart] = useState<Cart | null>(null)
   const [confirmedLabel, setConfirmedLabel] = useState('')
 
+  const SizeGuide = getProductSizeGuide(productHandle)
   const selectedVariant = variants.find((v) => v.id === selectedVariantId)
   const isAvailable = selectedVariant?.availableForSale ?? false
   const selectedPack = selectedVariant && showPerGallon ? packMath(selectedVariant) : null
@@ -219,12 +219,7 @@ export default function AddToCartButton({
 
   return (
     <div className="space-y-4">
-      {productHandle === 'genesis' && (
-        <GenesisSizeGuide variants={variants} onChoose={handleGuideChoice} />
-      )}
-      {productHandle === 'omega-soil-activator' && (
-        <OmegaSizeGuide variants={variants} onChoose={handleGuideChoice} />
-      )}
+      {SizeGuide && <SizeGuide variants={variants} onChoose={handleGuideChoice} />}
       {sizeNote && !hasMultipleVariants && <p className="text-xs text-gray-600">{sizeNote}</p>}
       {/* Variant selector */}
       {hasMultipleVariants && (

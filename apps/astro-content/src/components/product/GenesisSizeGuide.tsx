@@ -11,6 +11,8 @@ const ounces = (value: number) => `${Number(value.toFixed(1))} fl oz`
 const dollars = (value: number) =>
   new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value)
 
+export const productHandle = 'genesis'
+
 export default function GenesisSizeGuide({ variants, onChoose }: Props) {
   const [condition, setCondition] = useState<LawnCondition>('residential')
   const [area, setArea] = useState('')
