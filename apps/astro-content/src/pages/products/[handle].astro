@@ -18,6 +18,7 @@ import BaseLayout from '../../layouts/BaseLayout.astro'
 import Breadcrumbs from '../../components/shared/Breadcrumbs.astro'
 import ImageGallery from '../../components/product/ImageGallery'
 import AddToCartButton from '../../components/product/AddToCartButton'
+import { getProductSizeGuide } from '../../components/product/productSizeGuides'
 import CollectionProductCard from '../../components/shop/CollectionProductCard.astro'
 import AccordionFaq from '../../components/shop/AccordionFaq.astro'
 import { isValidPersonaId, type PersonaId } from '../../lib/persona'
@@ -118,6 +119,8 @@ const matchedVariant = requestedVariant
   : null
 const initialImageUrl = matchedVariant?.image?.url ?? null
 const isTorched = product.handle === 'torched-all-natural-weed-killer'
+const hasLawnSizeGuide = Boolean(getProductSizeGuide(product.handle))
+const showPackGuidance = isTorched || hasLawnSizeGuide
 const initiallySelected =
   matchedVariant ?? product.variants.find((v) => v.availableForSale) ?? product.variants[0]
 const entryVariant = product.variants
@@ -714,15 +717,22 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
     {/* S1: HERO — two-column, always */}
     <section id="pdp-hero" class="mx-auto max-w-6xl px-4 py-8 sm:py-12" data-section="pdp-hero">
       {
-        isTorched && entryVariant && initiallySelected && (
+        showPackGuidance && entryVariant && initiallySelected && (
           <div class="mb-4 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-gray-700">
             <span>
               From {packPrice(entryVariant)} ({entryVariant.title})
             </span>
-            <span id="torched-selected-pack" aria-live="polite">
+            <span
+              id={isTorched ? 'torched-selected-pack' : 'lawn-selected-pack'}
+              aria-live="polite"
+            >
               Selected: {initiallySelected.title} · {packPrice(initiallySelected)}
             </span>
-            <a href="#calculator" class="font-semibold text-brand-green-light underline">
+            <a
+              id={hasLawnSizeGuide ? 'lawn-size-help-link' : undefined}
+              href={isTorched ? '#calculator' : '#pdp-size-guide'}
+              class="font-semibold text-brand-green-light underline"
+            >
               Help choosing a size
             </a>
           </div>
@@ -804,7 +814,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
             )
           }
           {
-            hasMultipleVariants && !matchedVariant && !isCommercialHouse && !isTorched && (
+            hasMultipleVariants && !matchedVariant && !isCommercialHouse && !showPackGuidance && (
               <p class="mt-4 text-sm text-gray-500">From {priceFormatted}</p>
             )
           }
@@ -882,7 +892,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
               initialVariantId={requestedVariant}
               showPerGallon={isCommercialHouse}
               confirmOnAdd={product.handle === 'torched-all-natural-weed-killer'}
-              showOptionPrices={isTorched}
+              showOptionPrices={showPackGuidance}
             />
           </div>
 
@@ -1905,11 +1915,18 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
     if (!(event instanceof CustomEvent)) return
     const formatted = event.detail?.formatted
     if (stickyPrice && typeof formatted === 'string') stickyPrice.textContent = formatted
-    const selectedPack = document.getElementById('torched-selected-pack')
+    const selectedPack =
+      document.getElementById('torched-selected-pack') ??
+      document.getElementById('lawn-selected-pack')
     const title = event.detail?.title
     if (selectedPack && typeof title === 'string' && typeof formatted === 'string') {
       selectedPack.textContent = `Selected: ${title} · ${formatted}`
     }
+  })
+
+  document.getElementById('lawn-size-help-link')?.addEventListener('click', () => {
+    const guide = document.getElementById('pdp-size-guide')
+    if (guide instanceof HTMLDetailsElement) guide.open = true
   })
 
   // ── Persona CTA client-side swap ─────────────────────────────────────────

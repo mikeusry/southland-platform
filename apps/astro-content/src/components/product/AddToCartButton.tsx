@@ -11,6 +11,7 @@ import { addToCart, goToCheckoutAfterStamp } from '../../lib/cart'
 import { trackAddToCart, trackBeginCheckout } from '../../lib/ecommerce-events'
 import { addedToCartLabel, handleCheckoutLinkClick } from '../../lib/checkout-link'
 import { gallonsFromVariant, pricePerGallon } from '../../lib/gallonsFromPackTitle'
+import { getProductSizeGuide } from './productSizeGuides'
 
 interface Props {
   variants: ProductVariant[]
@@ -100,6 +101,7 @@ export default function AddToCartButton({
   const [confirmedCart, setConfirmedCart] = useState<Cart | null>(null)
   const [confirmedLabel, setConfirmedLabel] = useState('')
 
+  const SizeGuide = getProductSizeGuide(productHandle)
   const selectedVariant = variants.find((v) => v.id === selectedVariantId)
   const isAvailable = selectedVariant?.availableForSale ?? false
   const selectedPack = selectedVariant && showPerGallon ? packMath(selectedVariant) : null
@@ -141,6 +143,14 @@ export default function AddToCartButton({
     },
     [variants]
   )
+
+  function handleGuideChoice(id: string, packQuantity: number) {
+    handleVariantChange(id)
+    setQuantity(packQuantity)
+    document
+      .getElementById('pdp-size-options')
+      ?.scrollIntoView({ block: 'center', behavior: 'smooth' })
+  }
 
   const handleAddToCart = useCallback(async () => {
     if (!selectedVariant || !isAvailable) return
@@ -209,10 +219,11 @@ export default function AddToCartButton({
 
   return (
     <div className="space-y-4">
+      {SizeGuide && <SizeGuide variants={variants} onChoose={handleGuideChoice} />}
       {sizeNote && !hasMultipleVariants && <p className="text-xs text-gray-600">{sizeNote}</p>}
       {/* Variant selector */}
       {hasMultipleVariants && (
-        <div className="space-y-3">
+        <div id="pdp-size-options" className="space-y-3">
           {optionNames.length === 1 ? (
             // Single option dimension — render as buttons
             <div>
