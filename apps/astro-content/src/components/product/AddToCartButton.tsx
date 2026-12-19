@@ -32,6 +32,7 @@ interface Props {
    * sign the add worked, and nothing pointed to checkout.
    */
   confirmOnAdd?: boolean
+  showOptionPrices?: boolean
 }
 
 export function matchVariantId(variants: ProductVariant[], requested?: string | null): string {
@@ -87,6 +88,7 @@ export default function AddToCartButton({
   initialVariantId,
   showPerGallon = false,
   confirmOnAdd = false,
+  showOptionPrices = false,
 }: Props) {
   const [selectedVariantId, setSelectedVariantId] = useState(() =>
     matchVariantId(variants, initialVariantId)
@@ -113,7 +115,7 @@ export default function AddToCartButton({
     if (!selectedVariant) return
     window.dispatchEvent(
       new CustomEvent('pdp-variant-price', {
-        detail: { formatted: formatPrice(selectedVariant.price) },
+        detail: { formatted: formatPrice(selectedVariant.price), title: selectedVariant.title },
       })
     )
   }, [selectedVariant])
@@ -231,6 +233,7 @@ export default function AddToCartButton({
                       type="button"
                       onClick={() => handleVariantChange(variant.id)}
                       disabled={isDisabled}
+                      aria-pressed={isSelected}
                       className={`rounded-md border px-4 py-2 text-sm font-medium transition-colors ${
                         isSelected
                           ? 'border-brand-green-dark bg-brand-green-dark text-white'
@@ -240,6 +243,11 @@ export default function AddToCartButton({
                       }`}
                     >
                       <span className="block">{optionValue ?? variant.title}</span>
+                      {showOptionPrices && (
+                        <span className="block text-xs font-normal">
+                          {formatPrice(variant.price)}
+                        </span>
+                      )}
                       {chipPack && (
                         <span
                           className={`mt-0.5 block text-xs font-normal ${

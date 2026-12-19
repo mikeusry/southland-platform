@@ -32,6 +32,7 @@ import { SQFT_PER_ACRE, getProduct } from './appRateRules'
 
 function normalizeArea(area: number, inputUnit: Unit, ratePerAreaUnit: Unit): number {
   if (inputUnit === ratePerAreaUnit) return area
+  if (inputUnit === 'water_gallons' || ratePerAreaUnit === 'water_gallons') return NaN
 
   let sqft: number
   switch (inputUnit) {
@@ -86,16 +87,6 @@ function toContainerUnits(amount: number, rateUnit: string, containerUnit: strin
   return amount
 }
 
-function inferContainerUnit(product: ProductConfig): string {
-  const label = product.containers[0]?.label.toLowerCase() ?? ''
-  if (label.includes('gal')) return 'gal'
-  if (label.includes('oz')) return 'oz'
-  if (label.includes('lb') || label.includes('bag')) return 'lb'
-  if (label.includes('qt')) return 'qt'
-  if (label.includes('bottle')) return 'count'
-  return product.containers[0]?.packageUnit ?? 'oz'
-}
-
 // =============================================================================
 // APPLICATION CALCULATION
 // =============================================================================
@@ -107,9 +98,10 @@ export function calculateApplication(
   inputUnit: Unit,
   onHand: number
 ): ApplicationResult | null {
-  if (area <= 0) return null
+  if (!Number.isFinite(area) || area <= 0) return null
 
   const normalizedArea = normalizeArea(area, inputUnit, rule.perAreaUnit)
+  if (!Number.isFinite(normalizedArea)) return null
   const totalRateUnits = rule.rate * (normalizedArea / rule.perArea)
   const totalNeeded = Math.max(0, totalRateUnits - onHand)
 
@@ -118,15 +110,17 @@ export function calculateApplication(
 
   // Build rate label
   const perAreaLabel =
-    rule.perAreaUnit === 'sqft'
-      ? `${rule.perArea.toLocaleString()} sq ft`
-      : rule.perAreaUnit === 'houses'
-        ? rule.perArea === 1
-          ? 'house'
-          : `${rule.perArea} houses`
-        : rule.perArea === 1
-          ? 'acre'
-          : `${rule.perArea} acres`
+    rule.perAreaUnit === 'water_gallons'
+      ? 'gallon of water'
+      : rule.perAreaUnit === 'sqft'
+        ? `${rule.perArea.toLocaleString()} sq ft`
+        : rule.perAreaUnit === 'houses'
+          ? rule.perArea === 1
+            ? 'house'
+            : `${rule.perArea} houses`
+          : rule.perArea === 1
+            ? 'acre'
+            : `${rule.perArea} acres`
 
   const rateLabel = `${rule.rate} ${rule.rateUnit} per ${perAreaLabel}`
 
@@ -143,7 +137,10 @@ export function calculateApplication(
   // Build scope explanation
   const areaDisplay = formatCoverage(area, inputUnit)
   const scopeLabels: Record<RecommendationScope, string> = {
-    single_application: `for one application of your ${areaDisplay}`,
+    single_application:
+      inputUnit === 'water_gallons'
+        ? `for one application using ${areaDisplay}`
+        : `for one application of your ${areaDisplay}`,
     first_2_applications: `for the first 2 applications of your ${areaDisplay} (double rate)`,
     full_flock: `for one full flock across ${areaDisplay}`,
     annual_maintenance: `for ${area} month${area !== 1 ? 's' : ''} of maintenance`,
@@ -243,7 +240,7 @@ export function optimizeContainers(
   const available = product.containers.filter((c) => c.availableForSale)
   if (available.length === 0 || totalNeeded <= 0) return null
 
-  const containerUnit = inferContainerUnit(product)
+  const containerUnit = available[0].packageUnit
   const neededInContainerUnits = toContainerUnits(totalNeeded, rateUnit, containerUnit)
 
   // Special case: bottle/count products (Pour the Port)
@@ -399,9 +396,7 @@ export function optimizeContainers(
     }))
   }
 
-  const excessUnit = inferContainerUnit(product) === 'lb' ? 'lbs' : 'oz'
-  const excessPct =
-    neededInContainerUnits > 0 ? Math.round((winner.excess / neededInContainerUnits) * 100) : 0
+  const excessUnit = containerUnit
   const excessNote =
     winner.excess > 0
       ? `Includes ${formatAmount(winner.excess, excessUnit)} extra — store sealed for your next application.`
@@ -541,7 +536,7 @@ export function calculateResult(
     return null
   }
 
-  if (area <= 0) return null
+  if (!Number.isFinite(area) || area <= 0) return null
 
   // Clamp onHand to non-negative
   const clampedOnHand = Math.max(0, onHand)
@@ -639,6 +634,7 @@ export function formatCoverage(area: number, unit: Unit): string {
     sqft: 'sq ft',
     acres: area === 1 ? 'acre' : 'acres',
     houses: area === 1 ? 'house' : 'houses',
+    water_gallons: area === 1 ? 'gallon of water' : 'gallons of water',
   }
   return `${area.toLocaleString()} ${labels[unit]}`
 }
