@@ -588,7 +588,9 @@ export default function ApplicationRateCalculator({
                 {/* Rate */}
                 <div className="mt-4 space-y-2">
                   <p className="text-sm text-gray-600">
-                    <span className="font-medium">Recommended rate:</span>{' '}
+                    <span className="font-medium">
+                      {product.handle === 'genesis' ? 'Estimate midpoint:' : 'Recommended rate:'}
+                    </span>{' '}
                     {result.application.rateLabel}
                     {result.application.rateSource === 'condition_adjusted' && (
                       <span className="ml-1 text-amber-600">(adjusted for conditions)</span>
