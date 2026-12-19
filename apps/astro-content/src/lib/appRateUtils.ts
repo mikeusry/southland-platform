@@ -233,7 +233,7 @@ interface ContainerCombo {
  * With 2-4 container sizes and small max counts, this is fast.
  */
 export function optimizeContainers(
-  product: ProductConfig,
+  product: Pick<ProductConfig, 'containers' | 'maxContainerCount' | 'showAlternatives'>,
   totalNeeded: number,
   rateUnit: string
 ): PurchaseRecommendation | null {
