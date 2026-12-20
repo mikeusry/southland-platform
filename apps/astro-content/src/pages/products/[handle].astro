@@ -1967,11 +1967,15 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
   swapPersonaCTA()
 
   // ── Section-level analytics ──────────────────────────────────────────────
-  function trackEvent(name: string, data: Record<string, unknown> = {}) {
+  function eventPayload(data: Record<string, unknown> = {}) {
     const handle = window.location.pathname.split('/products/')[1]?.replace(/\/$/, '') ?? ''
     const tier = document.querySelector('main')?.dataset.pdpTier ?? 'unknown'
     const persona = getPersonaCookie() ?? 'none'
-    const payload = { handle, tier, persona, ...data }
+    return { handle, tier, persona, ...data }
+  }
+
+  function trackEvent(name: string, data: Record<string, unknown> = {}) {
+    const payload = eventPayload(data)
 
     // Fire to point.dog pixel if available
     if (typeof (window as any).pdPixel?.track === 'function') {
@@ -1995,14 +1999,47 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
         section.dataset.tracked = '1'
 
         if (sectionName === 'pdp-video') trackEvent('pdp_video_impression')
-        if (sectionName === 'pdp-hero') trackEvent('pdp_hero_atc_view')
         if (sectionName === 'pdp-reviews') trackEvent('pdp_reviews_impression')
       })
     },
     { threshold: 0.3 }
   )
 
-  document.querySelectorAll('[data-section]').forEach((el) => sectionObserver.observe(el))
+  document.querySelectorAll('[data-section]:not([data-section="pdp-hero"])').forEach((el) => sectionObserver.observe(el))
+
+  // A mobile hero can be taller than three viewports. Observe initial exposure
+  // separately and retain it if the asynchronous analytics script is still loading.
+  const impressionHero = document.getElementById('pdp-hero')
+  if (impressionHero) {
+    const heroObserver = new IntersectionObserver((entries, observer) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return
+      observer.disconnect()
+
+      const payload = eventPayload()
+      window.dispatchEvent(new CustomEvent('pdp_hero_atc_view', { detail: payload }))
+
+      const sendHero = () => {
+        if (typeof window.pdPixel?.track !== 'function') return false
+        window.pdPixel.track('pdp_hero_atc_view', payload)
+        return true
+      }
+
+      if (sendHero()) return
+      const pixelScript = document.querySelector<HTMLScriptElement>('script[src*="/pixel/pd-pixel.min.js"]')
+      const retryHero = () => {
+        if (sendHero()) {
+          pixelScript?.removeEventListener('load', retryHero)
+          document.removeEventListener('DOMContentLoaded', retryHero)
+          window.removeEventListener('load', retryHero)
+        }
+      }
+      pixelScript?.addEventListener('load', retryHero, { once: true })
+      document.addEventListener('DOMContentLoaded', retryHero, { once: true })
+      window.addEventListener('load', retryHero, { once: true })
+      retryHero()
+    }, { threshold: 0 })
+    heroObserver.observe(impressionHero)
+  }
 
   // Scroll depth tracking
   let maxDepth = 0
