@@ -2005,39 +2005,46 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
     { threshold: 0.3 }
   )
 
-  document.querySelectorAll('[data-section]:not([data-section="pdp-hero"])').forEach((el) => sectionObserver.observe(el))
+  document
+    .querySelectorAll('[data-section]:not([data-section="pdp-hero"])')
+    .forEach((el) => sectionObserver.observe(el))
 
   // A mobile hero can be taller than three viewports. Observe initial exposure
   // separately and retain it if the asynchronous analytics script is still loading.
   const impressionHero = document.getElementById('pdp-hero')
   if (impressionHero) {
-    const heroObserver = new IntersectionObserver((entries, observer) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return
-      observer.disconnect()
+    const heroObserver = new IntersectionObserver(
+      (entries, observer) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return
+        observer.disconnect()
 
-      const payload = eventPayload()
-      window.dispatchEvent(new CustomEvent('pdp_hero_atc_view', { detail: payload }))
+        const payload = eventPayload()
+        window.dispatchEvent(new CustomEvent('pdp_hero_atc_view', { detail: payload }))
 
-      const sendHero = () => {
-        if (typeof window.pdPixel?.track !== 'function') return false
-        window.pdPixel.track('pdp_hero_atc_view', payload)
-        return true
-      }
-
-      if (sendHero()) return
-      const pixelScript = document.querySelector<HTMLScriptElement>('script[src*="/pixel/pd-pixel.min.js"]')
-      const retryHero = () => {
-        if (sendHero()) {
-          pixelScript?.removeEventListener('load', retryHero)
-          document.removeEventListener('DOMContentLoaded', retryHero)
-          window.removeEventListener('load', retryHero)
+        const sendHero = () => {
+          if (typeof window.pdPixel?.track !== 'function') return false
+          window.pdPixel.track('pdp_hero_atc_view', payload)
+          return true
         }
-      }
-      pixelScript?.addEventListener('load', retryHero, { once: true })
-      document.addEventListener('DOMContentLoaded', retryHero, { once: true })
-      window.addEventListener('load', retryHero, { once: true })
-      retryHero()
-    }, { threshold: 0 })
+
+        if (sendHero()) return
+        const pixelScript = document.querySelector<HTMLScriptElement>(
+          'script[src*="/pixel/pd-pixel.min.js"]'
+        )
+        const retryHero = () => {
+          if (sendHero()) {
+            pixelScript?.removeEventListener('load', retryHero)
+            document.removeEventListener('DOMContentLoaded', retryHero)
+            window.removeEventListener('load', retryHero)
+          }
+        }
+        pixelScript?.addEventListener('load', retryHero, { once: true })
+        document.addEventListener('DOMContentLoaded', retryHero, { once: true })
+        window.addEventListener('load', retryHero, { once: true })
+        retryHero()
+      },
+      { threshold: 0 }
+    )
     heroObserver.observe(impressionHero)
   }
 
