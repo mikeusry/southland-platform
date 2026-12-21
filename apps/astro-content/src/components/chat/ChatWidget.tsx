@@ -643,7 +643,7 @@ export default function ChatWidget() {
 
   if (!open) {
     return (
-      <div className="fixed bottom-5 right-5 z-50">
+      <div data-chat-widget className="fixed bottom-5 right-5 z-50">
         {/* Proactive message tooltip */}
         {proactiveMessage && (
           <div
@@ -689,6 +689,7 @@ export default function ChatWidget() {
 
   return (
     <div
+      data-chat-widget
       className="fixed bottom-5 right-5 z-50 flex w-[380px] max-w-[calc(100vw-2.5rem)] flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
       style={{ height: '560px' }}
     >
