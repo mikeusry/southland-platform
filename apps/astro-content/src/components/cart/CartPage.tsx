@@ -17,6 +17,7 @@ import {
 } from '../../lib/cart'
 import { trackViewCart, trackRemoveFromCart, trackBeginCheckout } from '../../lib/ecommerce-events'
 import { handleCheckoutLinkClick } from '../../lib/checkout-link'
+import { shippingEstimateRequest } from '../../lib/shipping-estimate'
 
 const NEXUS_API = 'https://nexus.southlandorganics.com/api/public/shipping-estimate'
 
@@ -35,6 +36,7 @@ interface NearbyDealer {
 interface ShippingEstimate {
   estimate: {
     lowestRate: number
+    serviceName?: string
     carrier: string
     packages: number
     totalWeightLb: number
@@ -177,11 +179,13 @@ function MobileCheckoutBar({
   cart,
   disabled,
   checkingOut,
+  estimate,
   onCheckout,
 }: {
   cart: Cart
   disabled: boolean
   checkingOut: boolean
+  estimate: ShippingEstimate | null
   onCheckout: (event: MouseEvent) => void
 }) {
   const barRef = useRef<HTMLDivElement>(null)
@@ -214,7 +218,13 @@ function MobileCheckoutBar({
         <strong className="font-semibold text-gray-900">
           {formatPrice(cart.cost.subtotalAmount.amount, cart.cost.subtotalAmount.currencyCode)}
         </strong>
-        <span className="w-full text-xs text-gray-600">Shipping calculated at checkout</span>
+        <span className="w-full text-xs text-gray-600">
+          {estimate?.analysis.recommendation === 'ltl_suggest'
+            ? 'Freight quote needed'
+            : estimate?.estimate
+              ? `Estimated shipping ${formatPrice(String(estimate.estimate.lowestRate))} · final rate at checkout`
+              : 'Shipping calculated at checkout'}
+        </span>
       </div>
       <a
         href={disabled ? undefined : cart.checkoutUrl}
@@ -239,56 +249,44 @@ export default function CartPage() {
   const [checkingOut, setCheckingOut] = useState(false)
   const checkoutInFlight = useRef(false)
 
-  // Shipping estimate state
+  // A quote belongs to a specific ZIP, cart composition and subtotal.
   const [zip, setZip] = useState('')
-  const [shippingEstimate, setShippingEstimate] = useState<ShippingEstimate | null>(null)
-  const [estimateLoading, setEstimateLoading] = useState(false)
-  const [estimateError, setEstimateError] = useState<string | null>(null)
-  const lastEstimateZip = useRef<string>('')
+  const [submittedZip, setSubmittedZip] = useState('')
+  const [retry, setRetry] = useState(0)
+  const [quote, setQuote] = useState<{ key: string; result: ShippingEstimate | null } | null>(null)
+  const estimateInput =
+    cart && !updating && zip === submittedZip ? shippingEstimateRequest(cart, zip) : null
+  const estimateKey = estimateInput ? JSON.stringify(estimateInput) : ''
+  const activeQuote = quote?.key === estimateKey ? quote : null
+  const shippingEstimate = activeQuote?.result ?? null
+  const estimateLoading =
+    (!!estimateKey && !activeQuote) || (updating && submittedZip === zip && zip.length === 5)
+  const estimateError = !!activeQuote && !activeQuote.result
 
-  const fetchShippingEstimate = useCallback(async (zipCode: string, currentCart: Cart) => {
-    if (!/^\d{5}$/.test(zipCode)) return
-    if (zipCode === lastEstimateZip.current) return
-    lastEstimateZip.current = zipCode
-    setEstimateLoading(true)
-    setEstimateError(null)
-
-    try {
-      const items = currentCart.lines.map((line) => ({
-        sku: line.merchandise.product.handle,
-        quantity: line.quantity,
-        grams: 0,
-      }))
-      const cartSubtotal = Number(currentCart.cost.subtotalAmount.amount)
-
-      const res = await fetch(NEXUS_API, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items, destinationZip: zipCode, cartSubtotal }),
-      })
-
-      if (!res.ok) {
-        throw new Error(`Estimate failed (${res.status})`)
-      }
-
-      const data: ShippingEstimate = await res.json()
-      setShippingEstimate(data)
-    } catch (err) {
-      console.error('Shipping estimate failed:', err)
-      setEstimateError('Could not estimate shipping')
-      setShippingEstimate(null)
-    } finally {
-      setEstimateLoading(false)
-    }
-  }, [])
-
-  // Re-fetch estimate when cart changes (if ZIP is entered)
   useEffect(() => {
-    if (cart && /^\d{5}$/.test(zip)) {
-      lastEstimateZip.current = '' // force re-fetch
-      fetchShippingEstimate(zip, cart)
-    }
-  }, [cart?.totalQuantity])
+    if (!estimateKey) return
+    const controller = new AbortController()
+    fetch(NEXUS_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: estimateKey,
+      signal: controller.signal,
+    })
+      .then((res) => {
+        if (!res.ok) throw new Error(`Estimate failed (${res.status})`)
+        return res.json() as Promise<ShippingEstimate>
+      })
+      .then((result) => {
+        if (!controller.signal.aborted) setQuote({ key: estimateKey, result })
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted) {
+          console.error('Shipping estimate failed:', error)
+          setQuote({ key: estimateKey, result: null })
+        }
+      })
+    return () => controller.abort()
+  }, [estimateKey, retry])
 
   // Fetch cart on mount + fire view_cart
   useEffect(() => {
@@ -604,8 +602,8 @@ export default function CartPage() {
               </div>
             )}
 
-            {/* Shipping estimate — only show for heavy carts (4+ items ≈ 100+ lbs) */}
-            {cart.totalQuantity >= 4 ? (
+            {/* Optional ZIP estimate; checkout confirms actual service and final rate. */}
+            {cart.lines.some((line) => line.merchandise.requiresShipping !== false) ? (
               <div className="space-y-2">
                 <div className="flex flex-wrap justify-between gap-x-2 text-gray-500">
                   <dt>Shipping</dt>
@@ -615,12 +613,19 @@ export default function CartPage() {
                         <span className="h-3 w-3 animate-spin rounded-full border-2 border-gray-300 border-t-brand-green-dark" />
                         Estimating...
                       </span>
+                    ) : shippingEstimate?.analysis.recommendation === 'ltl_suggest' ? (
+                      <span className="text-xs">Freight quote needed</span>
                     ) : shippingEstimate?.estimate ? (
                       <span className="font-medium text-gray-900">
-                        ~{formatPrice(String(shippingEstimate.estimate.lowestRate))}
+                        {shippingEstimate.estimate.carrier === 'free'
+                          ? 'Free shipping (estimated)'
+                          : `~${formatPrice(String(shippingEstimate.estimate.lowestRate))}`}
+                        <span className="block text-xs font-normal">
+                          {shippingEstimate.estimate.serviceName ?? 'Estimated shipping'}
+                        </span>
                       </span>
-                    ) : estimateError ? (
-                      <span className="text-xs text-red-500">Unavailable</span>
+                    ) : estimateError || (submittedZip === zip && zip.length === 5) ? (
+                      <span className="text-xs">Estimate unavailable. Final rate at checkout.</span>
                     ) : (
                       <span className="text-xs">Enter ZIP below</span>
                     )}
@@ -631,9 +636,12 @@ export default function CartPage() {
                 <form
                   onSubmit={(e) => {
                     e.preventDefault()
-                    if (cart) fetchShippingEstimate(zip, cart)
+                    if (!/^\d{5}$/.test(zip)) return
+                    setQuote(null)
+                    setSubmittedZip(zip)
+                    setRetry((value) => value + 1)
                   }}
-                  className="flex gap-2"
+                  className="flex flex-wrap gap-2"
                 >
                   <input
                     type="text"
@@ -641,13 +649,15 @@ export default function CartPage() {
                     maxLength={5}
                     data-cart-zip
                     placeholder="ZIP code"
+                    aria-label="Delivery ZIP code"
                     value={zip}
                     onChange={(e) => {
                       const v = e.target.value.replace(/\D/g, '').slice(0, 5)
                       setZip(v)
-                      if (v.length === 5 && cart) fetchShippingEstimate(v, cart)
+                      setSubmittedZip('')
+                      setQuote(null)
                     }}
-                    className="w-full rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-900 placeholder-gray-400 focus:border-brand-green-light focus:outline-none focus:ring-1 focus:ring-brand-green-light"
+                    className="min-w-0 flex-1 rounded border border-gray-300 px-3 py-1.5 text-sm text-gray-900 placeholder-gray-400 focus:border-brand-green-light focus:outline-none focus:ring-1 focus:ring-brand-green-light"
                   />
                   <button
                     type="submit"
@@ -657,6 +667,23 @@ export default function CartPage() {
                     Estimate
                   </button>
                 </form>
+                <p className="text-xs text-gray-500" aria-live="polite">
+                  {shippingEstimate?.estimate &&
+                    shippingEstimate.analysis.recommendation !== 'ltl_suggest' && (
+                      <>
+                        Estimated subtotal + shipping:{' '}
+                        {formatPrice(
+                          String(
+                            Number(estimateInput?.cartSubtotal ?? cart.cost.subtotalAmount.amount) +
+                              shippingEstimate.estimate.lowestRate
+                          ),
+                          cart.cost.subtotalAmount.currencyCode
+                        )}{' '}
+                        before final discounts and tax.{' '}
+                      </>
+                    )}
+                  Final rate calculated at checkout.
+                </p>
               </div>
             ) : (
               <div className="flex flex-wrap justify-between gap-x-2 text-gray-500">
@@ -680,8 +707,8 @@ export default function CartPage() {
                   {shippingEstimate.analysis.recommendation === 'ltl_suggest'
                     ? 'Large order — freight shipping recommended'
                     : shippingEstimate.analysis.recommendation === 'dealer_redirect'
-                      ? 'Save on shipping — pick up locally!'
-                      : 'Local pickup available nearby'}
+                      ? 'Check local dealer availability'
+                      : 'Nearby dealer may have stock'}
                 </p>
                 <p className="mt-1 text-xs opacity-80">{shippingEstimate.analysis.reason}</p>
 
@@ -750,6 +777,7 @@ export default function CartPage() {
         cart={cart}
         disabled={checkoutDisabled}
         checkingOut={checkingOut}
+        estimate={shippingEstimate}
         onCheckout={handleCartCheckout}
       />
     </div>

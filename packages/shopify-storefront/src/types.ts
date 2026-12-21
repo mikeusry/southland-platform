@@ -116,6 +116,10 @@ export interface CartLineMerchandise {
   id: string
   title: string
   price: Money
+  sku?: string | null
+  weight?: number | null
+  weightUnit?: string | null
+  requiresShipping?: boolean
   product: {
     title: string
     handle: string
