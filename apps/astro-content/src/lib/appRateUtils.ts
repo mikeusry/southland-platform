@@ -524,6 +524,9 @@ export function calculateResult(
   inputUnit: Unit,
   onHand: number = 0
 ): AppRateResult | null {
+  // Catalyst has a separate label-based scoop planner; a powder bag recommendation
+  // must never be computed from a liquid rate or a presumed house area.
+  if (productHandle === 'catalyst-poultry-vitamin') return null
   const product = getProduct(productHandle)
   if (!product) {
     console.error(`[AppRateCalc] Product not found: ${productHandle}`)

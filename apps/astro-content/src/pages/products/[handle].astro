@@ -121,6 +121,17 @@ const initialImageUrl = matchedVariant?.image?.url ?? null
 const isBob =
   ['poultry-probiotic', 'big-ole-bird'].includes(handle) ||
   ['poultry-probiotic', 'big-ole-bird'].includes(product.handle)
+const isLitterLife = ['litter-life', 'poultry-litter-amendment'].includes(handle)
+const isCatalystPowder = product.handle === 'catalyst-poultry-vitamin'
+const commercialQuoteKind = isBob
+  ? 'bob'
+  : isLitterLife
+    ? 'litter-life'
+    : isCatalystPowder
+      ? 'catalyst'
+      : undefined
+const compactCommercial = Boolean(commercialQuoteKind)
+const commercialTitle = isBob ? 'Big Ole Bird' : isLitterLife ? 'Litter Life' : 'Catalyst'
 const isTorched = product.handle === 'torched-all-natural-weed-killer'
 const hasLawnSizeGuide = Boolean(getProductSizeGuide(product.handle))
 const showPackGuidance = isTorched || hasLawnSizeGuide
@@ -198,7 +209,10 @@ const buyBoxSpecs: string[] = (
       ].filter((line): line is string => !!line)
 ).slice(0, 4)
 
-const hasAppRateCalc = PRODUCTS.some((p) => p.handle === product.handle)
+// This audience-specific route shares the commercial Shopify product, but
+// has its own backyard label directions and must not expose house-pack quotes.
+const hasAppRateCalc =
+  handle !== 'chicken-coop-litter-life' && PRODUCTS.some((p) => p.handle === product.handle)
 
 // ── Reviewer (E-E-A-T attribution) ─────────────────────────────────────────
 let reviewer: {
@@ -720,7 +734,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
     {/* S1: HERO — two-column, always */}
     <section
       id="pdp-hero"
-      class:list={['mx-auto max-w-6xl px-4 sm:py-12', isBob ? 'py-4' : 'py-8']}
+      class:list={['mx-auto max-w-6xl px-4 sm:py-12', compactCommercial ? 'py-4' : 'py-8']}
       data-section="pdp-hero"
     >
       {
@@ -745,9 +759,9 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
           </div>
         )
       }
-      <div class:list={['grid md:grid-cols-2 md:gap-12', isBob ? 'gap-5' : 'gap-8']}>
+      <div class:list={['grid md:grid-cols-2 md:gap-12', compactCommercial ? 'gap-5' : 'gap-8']}>
         {/* Left: Image gallery */}
-        <div class:list={[isBob && 'order-2 md:order-1']}>
+        <div class:list={[compactCommercial && 'order-2 md:order-1']}>
           <ImageGallery
             client:load
             images={product.images}
@@ -758,7 +772,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
         </div>
 
         {/* Right: Product info + add to cart */}
-        <div class:list={['flex flex-col', isBob && 'order-1 md:order-2']}>
+        <div class:list={['flex flex-col', compactCommercial && 'order-1 md:order-2']}>
           {/* Vendor badge */}
           {
             product.vendor && product.vendor !== 'Southland Organics' && (
@@ -769,20 +783,20 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
           }
 
           {
-            isBob ? (
+            compactCommercial ? (
               <div class="flex items-center gap-3 md:block">
                 {(initialImageUrl || product.images[0]?.url) && (
                   <img
                     data-bob-mobile-image
                     src={initialImageUrl || product.images[0]?.url}
-                    alt="Big Ole Bird"
+                    alt={commercialTitle}
                     width="96"
                     height="96"
                     class="h-24 w-24 flex-shrink-0 object-contain md:hidden"
                   />
                 )}
                 <div>
-                  <h1 class="font-heading text-2xl text-gray-900 sm:text-4xl">Big Ole Bird</h1>
+                  <h1 class="font-heading text-2xl text-gray-900 sm:text-4xl">{commercialTitle}</h1>
                   <p class="mt-1 text-sm font-semibold text-gray-700 md:text-xl">{displayTitle}</p>
                 </div>
               </div>
@@ -801,7 +815,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
           {/* Hero bullets (TinaCMS enriched only) */}
           {
             tina?.heroBullets && tina.heroBullets.length > 0 && (
-              <ul class:list={['mt-3 space-y-1', isBob && 'order-last md:order-none']}>
+              <ul class:list={['mt-3 space-y-1', compactCommercial && 'order-last md:order-none']}>
                 {tina.heroBullets.map((bullet) => (
                   <li class="flex items-start gap-2 text-sm text-gray-600">
                     <svg
@@ -829,7 +843,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
                 href={hubUrl}
                 class:list={[
                   'mt-2 inline-block text-sm text-brand-green-light hover:underline',
-                  isBob && 'order-last md:order-none',
+                  compactCommercial && 'order-last md:order-none',
                 ]}
               >
                 {resolvedProductType}
@@ -909,7 +923,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
           }
 
           {/* Add to cart island */}
-          <div class:list={[isBob ? 'mt-3 sm:mt-6' : 'mt-6']} id="pdp-atc">
+          <div class:list={[compactCommercial ? 'mt-3 sm:mt-6' : 'mt-6']} id="pdp-atc">
             <AddToCartButton
               client:load
               variants={product.variants}
@@ -922,12 +936,12 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
               showPerGallon={isCommercialHouse}
               confirmOnAdd={product.handle === 'torched-all-natural-weed-killer'}
               showOptionPrices={showPackGuidance}
-              showBobQuote={isBob}
+              commercialQuoteKind={commercialQuoteKind}
             />
           </div>
 
           {
-            isCommercialHouse && !isBob && (
+            isCommercialHouse && !compactCommercial && (
               <p class="mt-3 text-center text-sm text-[#191D21]">
                 Need a house quote? Call{' '}
                 <a
@@ -1018,7 +1032,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
           }
 
           {
-            isBob && (
+            compactCommercial && (
               <p class="mt-3 text-sm">
                 <a href="/store-locator/" class="font-semibold text-brand-green-dark underline">
                   Find a dealer and check availability
@@ -1028,7 +1042,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
           }
           <div class="mt-4 flex flex-col gap-2">
             {
-              !isBob && (tina?.dosingInstructions || hasAppRateCalc) && (
+              !compactCommercial && (tina?.dosingInstructions || hasAppRateCalc) && (
                 <a
                   href={hasAppRateCalc ? '#calculator' : '#application'}
                   class="flex w-full items-center justify-center gap-2 rounded-md bg-[#44883E] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2C5234]"
@@ -1038,7 +1052,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
               )
             }
             {
-              !isBob && (
+              !compactCommercial && (
                 <TalkToRep
                   client:load
                   productName={tina?.name ?? product.title}
@@ -1371,7 +1385,9 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
                       d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"
                     />
                   </svg>
-                  Calculate Exact Quantity for My Area
+                  {isCatalystPowder
+                    ? 'Calculate water treatment'
+                    : 'Calculate Exact Quantity for My Area'}
                 </a>
               </div>
             )}
@@ -1401,21 +1417,29 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
     }
 
     {
-      hasAppRateCalc && (
+      (hasAppRateCalc || isLitterLife) && (
         <section
           id="calculator"
           class="scroll-mt-24 border-t border-gray-100 bg-[#F8FAF8] py-8 md:py-12"
           data-section="pdp-apprate"
         >
           <div class="mx-auto max-w-3xl px-4">
-            <h2 class="font-heading text-2xl text-gray-900">How much do I need?</h2>
+            <h2 class="font-heading text-2xl text-gray-900">
+              {isCatalystPowder ? 'Plan your water treatment' : 'How much do I need?'}
+            </h2>
             <p class="mt-2 text-sm text-gray-600">
               {isTorched
                 ? 'Enter the gallons of water you plan to use per application. If you expect repeat passes, allow for those when choosing a pack. Follow the directions on your product label.'
-                : `Stays on this page. Enter your area and get a mix rate for ${displayTitle}.`}
+                : isCatalystPowder
+                  ? 'Use actual water volume and the directions on your powder bag.'
+                  : `Stays on this page. Enter your area and get a mix rate for ${displayTitle}.`}
             </p>
             <div class="mt-6">
-              <ApplicationRateCalculator client:load initialProductHandle={product.handle} />
+              <ApplicationRateCalculator
+                client:load
+                initialProductHandle={isLitterLife ? 'poultry-litter-amendment' : product.handle}
+                commercialVariants={compactCommercial ? product.variants : undefined}
+              />
             </div>
           </div>
         </section>

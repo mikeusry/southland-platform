@@ -646,15 +646,7 @@ export const PRODUCTS: ProductConfig[] = [
     name: 'Litter Life',
     segment: 'poultry',
     applicationMethod: 'Pump sprayer or boom sprayer',
-    useCases: [
-      { id: 'standard', label: 'Standard Application', scope: 'single_application' },
-      {
-        id: 'heavy-ammonia',
-        label: 'Heavy Ammonia (Double Rate)',
-        description: 'Double the standard rate when ammonia is high',
-        scope: 'single_application',
-      },
-    ],
+    useCases: [{ id: 'standard', label: 'Standard Application', scope: 'single_application' }],
     rates: [
       {
         useCase: 'standard',
@@ -664,23 +656,15 @@ export const PRODUCTS: ProductConfig[] = [
         perAreaUnit: 'houses',
         frequency: '7–14 days before bird placement',
         notes:
-          '1 gal Litter Life + 9 gal water per 2,000 sq ft. Apply 7–10 days before placement (best: 12–14 days). Close house 1–2 days after spraying, then ventilate.',
+          '1 gal Litter Life + 9 gal water per 2,000 sq ft. Apply 7–14 days before placement for ammonia control.',
         rateSource: 'label_default',
-      },
-      {
-        useCase: 'heavy-ammonia',
-        rate: 20,
-        rateUnit: 'gal',
-        perArea: 1,
-        perAreaUnit: 'houses',
-        frequency: '7–14 days before bird placement',
-        notes: 'Double the standard rate when ammonia readings are high.',
-        rateSource: 'condition_adjusted',
       },
     ],
     containers: [
       gal('1 Gallon', 128, 31.0, 'gid://shopify/ProductVariant/1219351704'),
       gal('2.5 Gallon', 320, 73.0, 'gid://shopify/ProductVariant/1219351716'),
+      gal('2x2.5G Case', 640, 138.0, 'gid://shopify/ProductVariant/44406321840373'),
+      gal('4x1 Gallon Case', 512, 116.0, 'gid://shopify/ProductVariant/44406326919413'),
     ],
     defaultUnit: 'houses',
     presets: [
@@ -719,76 +703,17 @@ export const PRODUCTS: ProductConfig[] = [
     name: 'Catalyst',
     segment: 'poultry',
     applicationMethod: 'Water line (medicator or proportioner)',
-    useCases: [
-      {
-        id: 'heat-stress',
-        label: 'Heat Stress Protocol',
-        description: '24 hours before + during + 24 hours after',
-        scope: 'single_application',
-        showEstimateDisclaimer: true,
-      },
-      {
-        id: 'vaccination',
-        label: 'Vaccination Support',
-        description: 'Day of vaccination + 3 days post',
-        scope: 'single_application',
-        showEstimateDisclaimer: true,
-      },
-      {
-        id: 'chick-placement',
-        label: 'Chick Placement (First 48 Hours)',
-        scope: 'single_application',
-        showEstimateDisclaimer: true,
-      },
-    ],
-    rates: [
-      {
-        useCase: 'heat-stress',
-        rate: 0.15,
-        rateUnit: 'gal',
-        perArea: 1,
-        perAreaUnit: 'houses',
-        frequency: 'Per heat event (3-5 day protocol)',
-        notes: '1 oz per 100 gallons. Begin 24 hours before anticipated heat event.',
-        rateSource: 'recommended',
-      },
-      {
-        useCase: 'vaccination',
-        rate: 0.1,
-        rateUnit: 'gal',
-        perArea: 1,
-        perAreaUnit: 'houses',
-        frequency: 'Per vaccination (4-day protocol)',
-        notes: '1 oz per 100 gallons starting day of vaccination, 3 days post.',
-        rateSource: 'recommended',
-      },
-      {
-        useCase: 'chick-placement',
-        rate: 0.1,
-        rateUnit: 'gal',
-        perArea: 1,
-        perAreaUnit: 'houses',
-        frequency: 'First 48 hours of placement',
-        notes: '2 oz/100 gal for first 24 hrs, then 1 oz/100 gal next 24 hrs.',
-        rateSource: 'recommended',
-      },
-    ],
+    // Powder dosing is volume-based on the label, with no verified grams per scoop.
+    useCases: [],
+    rates: [],
     containers: [
       lbs('800 Grams', 1.76, 38.0, 'gid://shopify/ProductVariant/43101814927', {
         preferSingleSku: true,
         packageUnit: 'lbs',
       }),
     ],
-    defaultUnit: 'houses',
-    presets: [
-      {
-        id: 'cat-4heat',
-        label: '4 Houses (Heat Stress)',
-        description: 'Standard farm, one heat event',
-        area: 4,
-        unit: 'houses',
-      },
-    ],
+    defaultUnit: 'water_gallons',
+    presets: [],
     thresholds: POULTRY_THRESHOLDS,
     mixableWith: ['poultry-probiotic'],
     disclaimers: [

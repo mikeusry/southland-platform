@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { ProductVariant } from '@southland/shopify-storefront'
+import CommercialPoultryPlanner from './CommercialPoultryPlanner'
 import type { AppRateResult, Segment, Unit } from '../../lib/appRateTypes'
 import { PRODUCTS, SEGMENTS, getProductsBySegment } from '../../lib/appRateRules'
 import { calculateResult, formatAmount, formatCoverage } from '../../lib/appRateUtils'
@@ -44,8 +46,10 @@ const UNIT_LABELS: Record<Unit, string> = {
 
 export default function ApplicationRateCalculator({
   initialProductHandle,
+  commercialVariants,
 }: {
   initialProductHandle?: string
+  commercialVariants?: ProductVariant[]
 } = {}) {
   const seeded = initialProductHandle
     ? PRODUCTS.find((p) => p.handle === initialProductHandle)
@@ -68,6 +72,11 @@ export default function ApplicationRateCalculator({
   const product = useMemo(() => PRODUCTS.find((p) => p.handle === productHandle), [productHandle])
 
   const result: AppRateResult | null = useMemo(() => {
+    if (
+      productHandle === 'poultry-litter-amendment' ||
+      productHandle === 'catalyst-poultry-vitamin'
+    )
+      return null
     if (!product || !useCaseId || !area) return null
     return calculateResult(productHandle, useCaseId, area, unit, showOnHand ? onHand : 0)
   }, [product, productHandle, useCaseId, area, unit, onHand, showOnHand])
@@ -183,6 +192,50 @@ export default function ApplicationRateCalculator({
   }
 
   const segmentProducts = getProductsBySegment(segment)
+
+  if (
+    productHandle === 'poultry-litter-amendment' ||
+    productHandle === 'catalyst-poultry-vitamin'
+  ) {
+    const variants = productHandle === initialProductHandle ? commercialVariants : undefined
+    return (
+      <div className="space-y-4">
+        {!initialProductHandle && (
+          <div className="flex flex-wrap gap-2">
+            {SEGMENTS.map((seg) => (
+              <button
+                key={seg.id}
+                type="button"
+                onClick={() => handleSegmentChange(seg.id)}
+                className="rounded-md border px-3 py-2 text-sm"
+              >
+                {seg.label}
+              </button>
+            ))}
+          </div>
+        )}
+        <label className="block text-sm font-semibold">
+          Product
+          <select
+            value={productHandle}
+            onChange={(event) => handleProductChange(event.target.value)}
+            className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+          >
+            {segmentProducts.map((p) => (
+              <option key={p.handle} value={p.handle}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <CommercialPoultryPlanner
+          key={productHandle}
+          kind={productHandle === 'poultry-litter-amendment' ? 'litter-life' : 'catalyst'}
+          variants={variants}
+        />
+      </div>
+    )
+  }
 
   return (
     <div className="grid grid-cols-1 gap-8 lg:grid-cols-5">

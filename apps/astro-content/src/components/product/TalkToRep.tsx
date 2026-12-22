@@ -17,12 +17,26 @@ interface TalkToRepProps {
   isCommercial?: boolean
   /** Button label. Default is honest — this opens a human, not the mix-rate box. */
   buttonLabel?: string
+  idPrefix?: string
+  onSubmittingChange?: (submitting: boolean) => void
   houseQuote?: {
+    kind?: 'bob' | 'litter-life' | 'catalyst'
     variantId: string
     sku?: string | null
     pack: string
     quantity: number
     price: string
+    otherPacks?: {
+      variantId: string
+      sku?: string | null
+      pack: string
+      quantity: number
+      price: string
+    }[]
+    details?: string
+    houses?: number
+    area?: number
+    waterUse?: string
   }
 }
 
@@ -32,12 +46,15 @@ export default function TalkToRep({
   isCommercial = false,
   buttonLabel = 'Still stuck? Ask us',
   houseQuote,
+  idPrefix = 'rep',
+  onSubmittingChange,
 }: TalkToRepProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState(false)
   const inFlight = useRef(false)
+  const extendedQuote = houseQuote?.kind === 'litter-life' || houseQuote?.kind === 'catalyst'
 
   function handleOpen() {
     setIsOpen(true)
@@ -47,10 +64,11 @@ export default function TalkToRep({
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const fd = new FormData(e.currentTarget)
-    if (isBot(fd) || inFlight.current) return
+    if (isBot(fd) || inFlight.current || submitted) return
 
     inFlight.current = true
     setSubmitting(true)
+    onSubmittingChange?.(true)
     setSubmitError(false)
 
     const email = fd.get('email') as string
@@ -68,10 +86,23 @@ export default function TalkToRep({
           'Variant: ' + houseQuote.variantId,
           'Selected quantity: ' + houseQuote.quantity,
           'Displayed pack price: ' + houseQuote.price,
+          ...(houseQuote.otherPacks ?? []).map(
+            (pack) =>
+              `Additional pack: ${pack.pack}; SKU: ${pack.sku || 'not available'}; Variant: ${pack.variantId}; Quantity: ${pack.quantity}; Displayed pack price: ${pack.price}`
+          ),
+          ...(houseQuote.details ? [houseQuote.details] : []),
           'Delivery ZIP: ' + fd.get('delivery_zip'),
           'Number of houses: ' + (fd.get('houses') || 'not specified'),
           'Water use (if known): ' + (fd.get('water_use') || 'not specified'),
           'Requested timing: ' + (fd.get('timing') || 'not specified'),
+          ...(extendedQuote
+            ? [
+                'House floor area (sq ft): ' + (fd.get('house_area') || 'not specified'),
+                'Medicator or application setup: ' + (fd.get('medicator') || 'not specified'),
+                'Existing dealer/source: ' + (fd.get('dealer') || 'not specified'),
+                'Recurring requirement: ' + (fd.get('recurring') || 'not specified'),
+              ]
+            : []),
         ].join('\n')
       : ''
     const lead = {
@@ -97,6 +128,7 @@ export default function TalkToRep({
     } finally {
       inFlight.current = false
       setSubmitting(false)
+      onSubmittingChange?.(false)
     }
   }
 
@@ -152,7 +184,11 @@ export default function TalkToRep({
     <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between">
         <h4 className="text-sm font-semibold text-[#2C5234]">
-          {houseQuote ? 'Get a house quote' : `Get help with ${productName}`}
+          {houseQuote
+            ? houseQuote.kind === 'catalyst'
+              ? 'Get a commercial quote'
+              : 'Get a house quote'
+            : `Get help with ${productName}`}
         </h4>
         <button
           type="button"
@@ -177,13 +213,13 @@ export default function TalkToRep({
         <div className="grid grid-cols-2 gap-3">
           <div>
             <label
-              htmlFor="rep-first-name"
+              htmlFor={`${idPrefix}-first-name`}
               className="mb-1 block text-xs font-semibold text-gray-700"
             >
               First Name <span className="text-red-500">*</span>
             </label>
             <input
-              id="rep-first-name"
+              id={`${idPrefix}-first-name`}
               name="first_name"
               type="text"
               required
@@ -192,13 +228,13 @@ export default function TalkToRep({
           </div>
           <div>
             <label
-              htmlFor="rep-last-name"
+              htmlFor={`${idPrefix}-last-name`}
               className="mb-1 block text-xs font-semibold text-gray-700"
             >
               Last Name <span className="text-red-500">*</span>
             </label>
             <input
-              id="rep-last-name"
+              id={`${idPrefix}-last-name`}
               name="last_name"
               type="text"
               required
@@ -208,11 +244,14 @@ export default function TalkToRep({
         </div>
 
         <div>
-          <label htmlFor="rep-email" className="mb-1 block text-xs font-semibold text-gray-700">
+          <label
+            htmlFor={`${idPrefix}-email`}
+            className="mb-1 block text-xs font-semibold text-gray-700"
+          >
             Email <span className="text-red-500">*</span>
           </label>
           <input
-            id="rep-email"
+            id={`${idPrefix}-email`}
             name="email"
             type="email"
             required
@@ -222,11 +261,14 @@ export default function TalkToRep({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="rep-phone" className="mb-1 block text-xs font-semibold text-gray-700">
+            <label
+              htmlFor={`${idPrefix}-phone`}
+              className="mb-1 block text-xs font-semibold text-gray-700"
+            >
               Phone {isCommercial && <span className="text-red-500">*</span>}
             </label>
             <input
-              id="rep-phone"
+              id={`${idPrefix}-phone`}
               name="phone"
               type="tel"
               required={isCommercial}
@@ -235,11 +277,14 @@ export default function TalkToRep({
             />
           </div>
           <div>
-            <label htmlFor="rep-company" className="mb-1 block text-xs font-semibold text-gray-700">
+            <label
+              htmlFor={`${idPrefix}-company`}
+              className="mb-1 block text-xs font-semibold text-gray-700"
+            >
               Company {isCommercial && <span className="text-red-500">*</span>}
             </label>
             <input
-              id="rep-company"
+              id={`${idPrefix}-company`}
               name="company"
               type="text"
               required={isCommercial}
@@ -251,9 +296,18 @@ export default function TalkToRep({
 
         {houseQuote && (
           <div className="space-y-3">
-            <p className="rounded bg-gray-50 p-2 text-sm">
-              Selected: {houseQuote.pack} × {houseQuote.quantity} · {houseQuote.price} per pack
-            </p>
+            <div className="space-y-1 rounded bg-gray-50 p-2 text-sm">
+              <p>
+                {houseQuote.quantity > 0
+                  ? `Selected: ${houseQuote.pack} × ${houseQuote.quantity} · ${houseQuote.price} per pack`
+                  : `Sizing help requested: ${houseQuote.pack}`}
+              </p>
+              {houseQuote.otherPacks?.map((pack) => (
+                <p key={pack.variantId}>
+                  {pack.pack} × {pack.quantity} · {pack.price} per pack
+                </p>
+              ))}
+            </div>
             <label className="block text-xs font-semibold">
               Delivery ZIP *
               <input
@@ -271,6 +325,7 @@ export default function TalkToRep({
               Number of houses
               <input
                 name="houses"
+                defaultValue={houseQuote.houses}
                 type="number"
                 min={1}
                 step={1}
@@ -281,12 +336,60 @@ export default function TalkToRep({
               Actual water use, if known
               <input
                 name="water_use"
+                defaultValue={houseQuote.waterUse}
                 type="text"
                 maxLength={120}
                 placeholder="Gallons per house per day (or describe)"
                 className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
               />
             </label>
+            {extendedQuote && (
+              <>
+                {houseQuote.kind === 'litter-life' ? (
+                  <label className="block text-xs font-semibold">
+                    Total house floor area (sq ft)
+                    <input
+                      name="house_area"
+                      type="number"
+                      min={1}
+                      step="any"
+                      defaultValue={houseQuote.area}
+                      className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    />
+                  </label>
+                ) : (
+                  <label className="block text-xs font-semibold">
+                    Medicator / application setup
+                    <input
+                      name="medicator"
+                      type="text"
+                      maxLength={120}
+                      placeholder="Ratio or direct mixing; unsure is fine"
+                      className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    />
+                  </label>
+                )}
+                <label className="block text-xs font-semibold">
+                  Existing dealer or current source
+                  <input
+                    name="dealer"
+                    type="text"
+                    maxLength={120}
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                  />
+                </label>
+                <label className="block text-xs font-semibold">
+                  Recurring requirement
+                  <input
+                    name="recurring"
+                    type="text"
+                    maxLength={120}
+                    placeholder="One time, per flock, or expected cadence"
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                  />
+                </label>
+              </>
+            )}
             <label className="block text-xs font-semibold">
               When do you need it?
               <input
@@ -305,11 +408,14 @@ export default function TalkToRep({
         )}
 
         <div>
-          <label htmlFor="rep-message" className="mb-1 block text-xs font-semibold text-gray-700">
+          <label
+            htmlFor={`${idPrefix}-message`}
+            className="mb-1 block text-xs font-semibold text-gray-700"
+          >
             Message
           </label>
           <textarea
-            id="rep-message"
+            id={`${idPrefix}-message`}
             name="message"
             rows={2}
             defaultValue={houseQuote ? '' : `I have a question about ${productName}`}
