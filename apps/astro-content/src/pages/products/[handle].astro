@@ -131,12 +131,22 @@ const commercialQuoteKind = isBob
       ? 'catalyst'
       : undefined
 const compactCommercial = Boolean(commercialQuoteKind)
+const isPureBs = product.handle === 'pure-b-s-bio-surfactant'
+const isRevival = product.handle === 'turf-revival'
+const compactBuying = compactCommercial || isPureBs || isRevival
+const revivalRefill = isRevival
+  ? product.variants.find((variant) => variant.sku === 'REVIVAL-Q' && variant.availableForSale)
+  : undefined
+const initialBuyVariantId = matchedVariant?.id ?? revivalRefill?.id ?? null
 const commercialTitle = isBob ? 'Big Ole Bird' : isLitterLife ? 'Litter Life' : 'Catalyst'
 const isTorched = product.handle === 'torched-all-natural-weed-killer'
 const hasLawnSizeGuide = Boolean(getProductSizeGuide(product.handle))
 const showPackGuidance = isTorched || hasLawnSizeGuide
 const initiallySelected =
-  matchedVariant ?? product.variants.find((v) => v.availableForSale) ?? product.variants[0]
+  matchedVariant ??
+  revivalRefill ??
+  product.variants.find((v) => v.availableForSale) ??
+  product.variants[0]
 const entryVariant = product.variants
   .filter((v) => v.availableForSale)
   .reduce<
@@ -285,9 +295,12 @@ const inferredSegment = product.productType?.toLowerCase().includes('poultry')
         product.productType?.toLowerCase().includes('soil')
       ? 'agriculture'
       : null
-const trustBadges = tina?.trustBadges?.length
+const defaultTrustBadges = tina?.trustBadges?.length
   ? tina.trustBadges
   : (SEGMENT_BADGES[segment ?? inferredSegment ?? ''] ?? DEFAULT_BADGES)
+const trustBadges = isRevival
+  ? defaultTrustBadges.filter((badge) => !/free shipping/i.test(badge))
+  : defaultTrustBadges
 
 // ── Resolved product type (Shopify → TinaCMS segment fallback) ─────────────
 const SEGMENT_TO_TYPE: Record<string, string> = {
@@ -734,7 +747,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
     {/* S1: HERO — two-column, always */}
     <section
       id="pdp-hero"
-      class:list={['mx-auto max-w-6xl px-4 sm:py-12', compactCommercial ? 'py-4' : 'py-8']}
+      class:list={['mx-auto max-w-6xl px-4 sm:py-12', compactBuying ? 'py-4' : 'py-8']}
       data-section="pdp-hero"
     >
       {
@@ -759,9 +772,9 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
           </div>
         )
       }
-      <div class:list={['grid md:grid-cols-2 md:gap-12', compactCommercial ? 'gap-5' : 'gap-8']}>
+      <div class:list={['grid md:grid-cols-2 md:gap-12', compactBuying ? 'gap-5' : 'gap-8']}>
         {/* Left: Image gallery */}
-        <div class:list={[compactCommercial && 'order-2 md:order-1']}>
+        <div class:list={[compactBuying && 'order-2 md:order-1']}>
           <ImageGallery
             client:load
             images={product.images}
@@ -772,7 +785,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
         </div>
 
         {/* Right: Product info + add to cart */}
-        <div class:list={['flex flex-col', compactCommercial && 'order-1 md:order-2']}>
+        <div class:list={['flex flex-col', compactBuying && 'order-1 md:order-2']}>
           {/* Vendor badge */}
           {
             product.vendor && product.vendor !== 'Southland Organics' && (
@@ -783,21 +796,29 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
           }
 
           {
-            compactCommercial ? (
+            compactBuying ? (
               <div class="flex items-center gap-3 md:block">
                 {(initialImageUrl || product.images[0]?.url) && (
                   <img
                     data-bob-mobile-image
                     src={initialImageUrl || product.images[0]?.url}
-                    alt={commercialTitle}
+                    alt={compactCommercial ? commercialTitle : product.title}
                     width="96"
                     height="96"
                     class="h-24 w-24 flex-shrink-0 object-contain md:hidden"
                   />
                 )}
                 <div>
-                  <h1 class="font-heading text-2xl text-gray-900 sm:text-4xl">{commercialTitle}</h1>
-                  <p class="mt-1 text-sm font-semibold text-gray-700 md:text-xl">{displayTitle}</p>
+                  <h1 class="font-heading text-2xl text-gray-900 sm:text-4xl">
+                    {compactCommercial
+                      ? commercialTitle
+                      : isPureBs
+                        ? 'Pure B.S. Bio Surfactant'
+                        : 'Revival'}
+                  </h1>
+                  <p class="mt-1 text-sm font-semibold text-gray-700 md:text-xl">
+                    {isRevival ? 'Liquid lawn aerator and microbial dethatcher' : displayTitle}
+                  </p>
                 </div>
               </div>
             ) : (
@@ -815,7 +836,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
           {/* Hero bullets (TinaCMS enriched only) */}
           {
             tina?.heroBullets && tina.heroBullets.length > 0 && (
-              <ul class:list={['mt-3 space-y-1', compactCommercial && 'order-last md:order-none']}>
+              <ul class:list={['mt-3 space-y-1', compactBuying && 'order-last md:order-none']}>
                 {tina.heroBullets.map((bullet) => (
                   <li class="flex items-start gap-2 text-sm text-gray-600">
                     <svg
@@ -843,7 +864,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
                 href={hubUrl}
                 class:list={[
                   'mt-2 inline-block text-sm text-brand-green-light hover:underline',
-                  compactCommercial && 'order-last md:order-none',
+                  compactBuying && 'order-last md:order-none',
                 ]}
               >
                 {resolvedProductType}
@@ -922,8 +943,20 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
             )
           }
 
+          {
+            isRevival && (
+              <p class="mt-3 text-sm text-gray-700">
+                Choose the refill if you already own a hose-end sprayer, or the sprayer quart if you
+                need one. For application guidance and fall timing, see the{' '}
+                <a href="/lawn/program/" class="font-semibold text-brand-green-dark underline">
+                  lawn program
+                </a>
+                .
+              </p>
+            )
+          }
           {/* Add to cart island */}
-          <div class:list={[compactCommercial ? 'mt-3 sm:mt-6' : 'mt-6']} id="pdp-atc">
+          <div class:list={[compactBuying ? 'mt-3 sm:mt-6' : 'mt-6']} id="pdp-atc">
             <AddToCartButton
               client:load
               variants={product.variants}
@@ -932,10 +965,10 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
               productVendor={product.vendor}
               productType={product.productType}
               sizeNote={tina?.buyBoxSizeNote}
-              initialVariantId={requestedVariant}
+              initialVariantId={initialBuyVariantId}
               showPerGallon={isCommercialHouse}
               confirmOnAdd={product.handle === 'torched-all-natural-weed-killer'}
-              showOptionPrices={showPackGuidance}
+              showOptionPrices={showPackGuidance || isRevival}
               commercialQuoteKind={commercialQuoteKind}
             />
           </div>
@@ -951,6 +984,39 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
                   800-608-3755
                 </a>
               </p>
+            )
+          }
+
+          {
+            isRevival && (
+              <details class="mt-3 rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-700">
+                <summary class="cursor-pointer font-semibold text-brand-green-dark">
+                  Application directions from the Revival quart label
+                </summary>
+                <div class="mt-2 space-y-2">
+                  <p>
+                    <strong>Homeowners:</strong> Mix 4 oz in 1 gallon of water. Apply with a pump,
+                    boom or other sprayer twice, three weeks apart, at the end of summer when thatch
+                    and aeration are a concern.
+                  </p>
+                  <p>
+                    <strong>Landscapers:</strong> Apply 5–7 oz per 1,000 sq ft at a minimum
+                    product-to-water ratio of 1:20, every 28 days. Soil conditions guide the choice
+                    within the range.
+                  </p>
+                  <p>
+                    <strong>Golf course superintendents:</strong> Apply 7 oz per 1,000 sq ft at a
+                    minimum 1:20 dilution every 28 days.
+                  </p>
+                  <p>
+                    For other pack sizes, follow the directions printed on your label, or{' '}
+                    <a href="/contact/" class="font-semibold text-brand-green-dark underline">
+                      ask us
+                    </a>{' '}
+                    for guidance.
+                  </p>
+                </div>
+              </details>
             )
           }
 

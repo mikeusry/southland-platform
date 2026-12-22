@@ -370,7 +370,14 @@ const segmentCtas: Record<string, SegmentCta> = {
     heroLinkLabel: 'Browse all products',
   },
 }
-const cta = segmentCtas[post.data.segment || 'general']
+const cta =
+  postSlug === 'how-to-get-rid-of-drain-flies'
+    ? {
+        ...segmentCtas.general,
+        heroLink: '/products/pure-b-s-bio-surfactant/',
+        heroLinkLabel: 'Pure B.S. — see price and how much you need',
+      }
+    : segmentCtas[post.data.segment || 'general']
 
 // First-touch segment for the sl_segment stamp. Blog already renders a
 // segment-aware CTA, so stamp-only (no extra band).
