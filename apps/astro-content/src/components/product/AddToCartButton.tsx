@@ -98,6 +98,12 @@ export default function AddToCartButton({
     matchVariantId(variants, initialVariantId)
   )
   const [quantity, setQuantity] = useState(1)
+  const [affectedDrains, setAffectedDrains] = useState('')
+  const drainCount = Number(affectedDrains)
+  const drainBottles =
+    Number.isSafeInteger(drainCount) && drainCount > 0 && drainCount <= 100
+      ? Math.ceil(drainCount / 8)
+      : null
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -323,6 +329,45 @@ export default function AddToCartButton({
         )}
       </div>
 
+      {productHandle === 'pure-b-s-bio-surfactant' && selectedVariant.sku === 'PUREBS-Q' && (
+        <div className="space-y-1 rounded-md border border-gray-200 p-3 text-sm">
+          <label htmlFor="pure-bs-affected-drains" className="font-medium">
+            How many affected household drains?
+          </label>
+          <p className="text-xs text-gray-600">
+            For the four-week directions, one quart covers up to eight drains at 1 oz per drain each
+            week.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              id="pure-bs-affected-drains"
+              type="number"
+              inputMode="numeric"
+              min="1"
+              max="100"
+              step="1"
+              value={affectedDrains}
+              onChange={(event) => setAffectedDrains(event.target.value)}
+              className="w-20 rounded-md border border-gray-300 px-2 py-1"
+            />
+            {drainBottles !== null && (
+              <button
+                type="button"
+                disabled={adding || !isAvailable}
+                onClick={() => setQuantity(drainBottles)}
+                className="font-semibold text-brand-green-dark underline disabled:opacity-50"
+              >
+                Choose {drainBottles} {drainBottles === 1 ? 'bottle' : 'bottles'}
+              </button>
+            )}
+          </div>
+          {affectedDrains !== '' && drainBottles === null && (
+            <p className="text-xs text-gray-600">
+              Enter 1–100 household drains. For facility-scale use, ask us about your application.
+            </p>
+          )}
+        </div>
+      )}
       {/* Quantity + Add to cart row */}
       <div className="flex items-center gap-3">
         <div className="flex items-center rounded-md border border-gray-300">
