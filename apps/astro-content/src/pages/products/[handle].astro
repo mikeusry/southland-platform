@@ -987,6 +987,39 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
             )
           }
 
+          {
+            isRevival && (
+              <details class="mt-3 rounded-md border border-gray-200 px-3 py-2 text-sm text-gray-700">
+                <summary class="cursor-pointer font-semibold text-brand-green-dark">
+                  Application directions from the Revival quart label
+                </summary>
+                <div class="mt-2 space-y-2">
+                  <p>
+                    <strong>Homeowners:</strong> Mix 4 oz in 1 gallon of water. Apply with a pump,
+                    boom or other sprayer twice, three weeks apart, at the end of summer when thatch
+                    and aeration are a concern.
+                  </p>
+                  <p>
+                    <strong>Landscapers:</strong> Apply 5–7 oz per 1,000 sq ft at a minimum
+                    product-to-water ratio of 1:20, every 28 days. Soil conditions guide the choice
+                    within the range.
+                  </p>
+                  <p>
+                    <strong>Golf course superintendents:</strong> Apply 7 oz per 1,000 sq ft at a
+                    minimum 1:20 dilution every 28 days.
+                  </p>
+                  <p>
+                    For other pack sizes, follow the directions printed on your label, or{' '}
+                    <a href="/contact/" class="font-semibold text-brand-green-dark underline">
+                      ask us
+                    </a>{' '}
+                    for guidance.
+                  </p>
+                </div>
+              </details>
+            )
+          }
+
           {/* Trust microcopy row — directly under Add to Cart */}
           <div
             class="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-gray-600"

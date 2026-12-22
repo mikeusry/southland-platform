@@ -335,8 +335,9 @@ export default function AddToCartButton({
             How many affected household drains?
           </label>
           <p className="text-xs text-gray-600">
-            For the four-week directions, one quart covers up to eight drains at 1 oz per drain each
-            week.
+            For heavy drain buildup, the quart label calls for 1 oz per drain at night, once a week
+            for four weeks. One quart covers up to eight drains. Leave undisturbed overnight, then
+            rinse with hot water; repeat monthly for maintenance.
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <input
