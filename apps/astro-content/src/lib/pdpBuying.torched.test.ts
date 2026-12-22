@@ -90,9 +90,9 @@ test('gallon-based poultry recommendations convert multi-pack purchases to ounce
 
   const litterLife = calculateResult('poultry-litter-amendment', 'standard', 1, 'houses')!
   assert.equal(litterLife.application.totalNeeded, 10)
-  assert.equal(litterLife.purchase?.estimatedCost, 292)
+  assert.equal(litterLife.purchase?.estimatedCost, 276)
   assert.equal(litterLife.purchase?.excessAmount, 0)
   assert.deepEqual(litterLife.cartLines, [
-    { variantGid: 'gid://shopify/ProductVariant/1219351716', quantity: 4 },
+    { variantGid: 'gid://shopify/ProductVariant/44406321840373', quantity: 2 },
   ])
 })
