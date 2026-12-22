@@ -12,6 +12,7 @@ import { trackAddToCart, trackBeginCheckout } from '../../lib/ecommerce-events'
 import { addedToCartLabel, handleCheckoutLinkClick } from '../../lib/checkout-link'
 import { gallonsFromVariant, pricePerGallon } from '../../lib/gallonsFromPackTitle'
 import { getProductSizeGuide } from './productSizeGuides'
+import TalkToRep from './TalkToRep'
 
 interface Props {
   variants: ProductVariant[]
@@ -34,6 +35,7 @@ interface Props {
    */
   confirmOnAdd?: boolean
   showOptionPrices?: boolean
+  showBobQuote?: boolean
 }
 
 export function matchVariantId(variants: ProductVariant[], requested?: string | null): string {
@@ -90,6 +92,7 @@ export default function AddToCartButton({
   showPerGallon = false,
   confirmOnAdd = false,
   showOptionPrices = false,
+  showBobQuote = false,
 }: Props) {
   const [selectedVariantId, setSelectedVariantId] = useState(() =>
     matchVariantId(variants, initialVariantId)
@@ -218,7 +221,7 @@ export default function AddToCartButton({
   if (!selectedVariant) return null
 
   return (
-    <div className="space-y-4">
+    <div className={showBobQuote ? 'space-y-2 sm:space-y-4' : 'space-y-4'}>
       {SizeGuide && <SizeGuide variants={variants} onChoose={handleGuideChoice} />}
       {sizeNote && !hasMultipleVariants && <p className="text-xs text-gray-600">{sizeNote}</p>}
       {/* Variant selector */}
@@ -245,7 +248,7 @@ export default function AddToCartButton({
                       onClick={() => handleVariantChange(variant.id)}
                       disabled={isDisabled}
                       aria-pressed={isSelected}
-                      className={`rounded-md border px-4 py-2 text-sm font-medium transition-colors ${
+                      className={`rounded-md border ${showBobQuote ? 'px-2 py-1.5 sm:px-4 sm:py-2' : 'px-4 py-2'} text-sm font-medium transition-colors ${
                         isSelected
                           ? 'border-brand-green-dark bg-brand-green-dark text-white'
                           : isDisabled
@@ -363,6 +366,30 @@ export default function AddToCartButton({
                 : 'Add to Cart'}
         </button>
       </div>
+
+      {showBobQuote && (
+        <div className="space-y-2">
+          <a
+            href="#calculator"
+            className="flex w-full justify-center rounded-md border border-brand-green-dark px-3 py-2 text-sm font-semibold text-brand-green-dark"
+          >
+            Calculate my flock requirement
+          </a>
+          <TalkToRep
+            productName="Big Ole Bird"
+            productHandle={productHandle}
+            isCommercial
+            buttonLabel="Get a house quote"
+            houseQuote={{
+              variantId: selectedVariant.id,
+              sku: selectedVariant.sku,
+              pack: selectedVariant.title,
+              quantity,
+              price: formatPrice(selectedVariant.price),
+            }}
+          />
+        </div>
+      )}
 
       {/* Post-add confirmation (pilot) */}
       {confirmOnAdd && confirmedCart && (

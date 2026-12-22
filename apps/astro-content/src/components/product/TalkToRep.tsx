@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   isBot,
   submitLead,
+  submitConfirmedLead,
   trackEmailSubmitted,
   trackRepFormOpened,
   trackRepFormSubmitted,
@@ -16,6 +17,13 @@ interface TalkToRepProps {
   isCommercial?: boolean
   /** Button label. Default is honest — this opens a human, not the mix-rate box. */
   buttonLabel?: string
+  houseQuote?: {
+    variantId: string
+    sku?: string | null
+    pack: string
+    quantity: number
+    price: string
+  }
 }
 
 export default function TalkToRep({
@@ -23,22 +31,27 @@ export default function TalkToRep({
   productHandle,
   isCommercial = false,
   buttonLabel = 'Still stuck? Ask us',
+  houseQuote,
 }: TalkToRepProps) {
   const [isOpen, setIsOpen] = useState(false)
   const [submitted, setSubmitted] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState(false)
+  const inFlight = useRef(false)
 
   function handleOpen() {
     setIsOpen(true)
     trackRepFormOpened('talk_to_rep', 'button')
   }
 
-  function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const fd = new FormData(e.currentTarget)
-    if (isBot(fd)) return
+    if (isBot(fd) || inFlight.current) return
 
+    inFlight.current = true
     setSubmitting(true)
+    setSubmitError(false)
 
     const email = fd.get('email') as string
     const firstName = fd.get('first_name') as string
@@ -47,22 +60,44 @@ export default function TalkToRep({
     const company = fd.get('company') as string
     const message = fd.get('message') as string
 
-    trackRepFormSubmitted('talk_to_rep', productName, !!company)
-    trackEmailSubmitted('talk_to_rep', !!phone, !!firstName)
-
-    submitLead({
-      leadType: 'lead_magnet',
-      formType: isCommercial ? 'distribution' : 'contact',
+    const quoteDetails = houseQuote
+      ? [
+          'House quote requested.',
+          'Selected pack: ' + houseQuote.pack,
+          'SKU: ' + (houseQuote.sku || 'not available'),
+          'Variant: ' + houseQuote.variantId,
+          'Selected quantity: ' + houseQuote.quantity,
+          'Displayed pack price: ' + houseQuote.price,
+          'Delivery ZIP: ' + fd.get('delivery_zip'),
+          'Number of houses: ' + (fd.get('houses') || 'not specified'),
+          'Water use (if known): ' + (fd.get('water_use') || 'not specified'),
+          'Requested timing: ' + (fd.get('timing') || 'not specified'),
+        ].join('\n')
+      : ''
+    const lead = {
+      leadType: 'lead_magnet' as const,
+      formType: isCommercial ? ('distribution' as const) : ('contact' as const),
       email,
       firstName: firstName || null,
       lastName: lastName || null,
       phone: phone || null,
       company: company || null,
-      message: `Product inquiry: ${productName} (${productHandle}). ${message || ''}`.trim(),
-    })
-
-    setSubmitted(true)
-    setSubmitting(false)
+      message: [`Product inquiry: ${productName} (${productHandle}).`, quoteDetails, message]
+        .filter(Boolean)
+        .join('\n'),
+    }
+    try {
+      if (houseQuote) await submitConfirmedLead(lead)
+      else submitLead(lead)
+      trackRepFormSubmitted('talk_to_rep', productName, !!company)
+      trackEmailSubmitted('talk_to_rep', !!phone, !!firstName)
+      setSubmitted(true)
+    } catch {
+      setSubmitError(true)
+    } finally {
+      inFlight.current = false
+      setSubmitting(false)
+    }
   }
 
   if (submitted) {
@@ -82,10 +117,12 @@ export default function TalkToRep({
           />
         </svg>
         <p className="mt-2 font-heading text-sm uppercase text-[#2C5234]">
-          We&apos;ll be in touch!
+          {houseQuote ? 'Quote request received' : 'We’ll be in touch!'}
         </p>
         <p className="mt-1 text-xs text-gray-600">
-          We&apos;ll reach out about {productName} within 2 business hours.
+          {houseQuote
+            ? 'Our team will review your delivered quote request.'
+            : `We’ll reach out about ${productName} within 2 business hours.`}
         </p>
       </div>
     )
@@ -114,7 +151,9 @@ export default function TalkToRep({
   return (
     <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
       <div className="mb-3 flex items-center justify-between">
-        <h4 className="text-sm font-semibold text-[#2C5234]">Get help with {productName}</h4>
+        <h4 className="text-sm font-semibold text-[#2C5234]">
+          {houseQuote ? 'Get a house quote' : `Get help with ${productName}`}
+        </h4>
         <button
           type="button"
           onClick={() => setIsOpen(false)}
@@ -210,6 +249,61 @@ export default function TalkToRep({
           </div>
         </div>
 
+        {houseQuote && (
+          <div className="space-y-3">
+            <p className="rounded bg-gray-50 p-2 text-sm">
+              Selected: {houseQuote.pack} × {houseQuote.quantity} · {houseQuote.price} per pack
+            </p>
+            <label className="block text-xs font-semibold">
+              Delivery ZIP *
+              <input
+                name="delivery_zip"
+                type="text"
+                inputMode="numeric"
+                autoComplete="postal-code"
+                pattern="[0-9]{5}(-[0-9]{4})?"
+                maxLength={10}
+                required
+                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+              />
+            </label>
+            <label className="block text-xs font-semibold">
+              Number of houses
+              <input
+                name="houses"
+                type="number"
+                min={1}
+                step={1}
+                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+              />
+            </label>
+            <label className="block text-xs font-semibold">
+              Actual water use, if known
+              <input
+                name="water_use"
+                type="text"
+                maxLength={120}
+                placeholder="Gallons per house per day (or describe)"
+                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+              />
+            </label>
+            <label className="block text-xs font-semibold">
+              When do you need it?
+              <input
+                name="timing"
+                type="text"
+                maxLength={120}
+                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+              />
+            </label>
+          </div>
+        )}
+        {submitError && (
+          <p role="alert" className="text-sm text-red-700">
+            We could not confirm your request. Please call 800-608-3755 or try again.
+          </p>
+        )}
+
         <div>
           <label htmlFor="rep-message" className="mb-1 block text-xs font-semibold text-gray-700">
             Message
@@ -218,7 +312,7 @@ export default function TalkToRep({
             id="rep-message"
             name="message"
             rows={2}
-            defaultValue={`I have a question about ${productName}`}
+            defaultValue={houseQuote ? '' : `I have a question about ${productName}`}
             className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-[#44883E] focus:outline-none focus:ring-1 focus:ring-[#44883E]"
           />
         </div>
@@ -228,12 +322,14 @@ export default function TalkToRep({
           disabled={submitting}
           className="w-full rounded-md bg-[#2C5234] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-green-800 disabled:opacity-50"
         >
-          {submitting ? 'Sending...' : 'Send Message'}
+          {submitting ? 'Sending...' : houseQuote ? 'Request delivered quote' : 'Send Message'}
         </button>
 
-        <p className="text-center text-xs text-gray-400">
-          Average response: under 2 business hours
-        </p>
+        {!houseQuote && (
+          <p className="text-center text-xs text-gray-400">
+            Average response: under 2 business hours
+          </p>
+        )}
       </form>
     </div>
   )

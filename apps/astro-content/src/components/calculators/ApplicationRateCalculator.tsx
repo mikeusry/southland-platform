@@ -312,6 +312,14 @@ export default function ApplicationRateCalculator({
               </div>
             )}
 
+            {product?.handle === 'poultry-probiotic' && (
+              <p className="mb-3 rounded-md bg-green-50 p-3 text-xs text-gray-700">
+                Planning assumptions: 400-gallon water system per house, 42-day broiler grow-out
+                (layers use monthly maintenance). Actual water consumption varies. Share your water
+                readings with a specialist before changing the existing label-based protocol.
+              </p>
+            )}
+
             {/* Area Input */}
             {product && (
               <div className="mb-5">

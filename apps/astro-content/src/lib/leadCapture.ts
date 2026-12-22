@@ -190,7 +190,7 @@ function identifyToPixel(email: string, phone?: string | null): void {
 }
 
 /** Build and send a lead to Nexus with attribution auto-filled */
-export function submitLead(opts: {
+type LeadSubmission = {
   leadType: LeadType
   formType?: FormType
   email: string
@@ -199,10 +199,12 @@ export function submitLead(opts: {
   phone?: string | null
   company?: string | null
   message: string
-}): void {
+}
+
+function buildLeadPayload(opts: LeadSubmission): NexusLeadPayload {
   const attribution = getAttribution()
   identifyToPixel(opts.email, opts.phone)
-  postToNexus({
+  return {
     source: 'website_form',
     form_type: opts.formType ?? 'contact',
     lead_type: opts.leadType,
@@ -214,7 +216,23 @@ export function submitLead(opts: {
     message: opts.message,
     ...attribution,
     website: '',
+  }
+}
+
+export function submitLead(opts: LeadSubmission): void {
+  postToNexus(buildLeadPayload(opts))
+}
+
+/** A quote needs acknowledgement; existing lead magnets keep their nonblocking behavior. */
+export async function submitConfirmedLead(opts: LeadSubmission): Promise<void> {
+  const response = await fetch(NEXUS_LEADS_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(buildLeadPayload(opts)),
   })
+  const result = await response.json().catch(() => null)
+  if (!response.ok || !result?.ok || !result?.lead_id)
+    throw new Error('Could not confirm your quote request')
 }
 
 // =============================================================================
