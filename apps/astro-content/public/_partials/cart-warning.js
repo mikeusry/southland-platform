@@ -144,9 +144,7 @@
     var est = data.estimate
     var dealer = data.nearbyDealers && data.nearbyDealers[0]
     var rate = est ? '$' + est.lowestRate.toFixed(0) : ''
-    var pct = data.analysis.shippingPctOfCart
-      ? data.analysis.shippingPctOfCart + '%'
-      : ''
+    var pct = data.analysis.shippingPctOfCart ? data.analysis.shippingPctOfCart + '%' : ''
 
     var style = Object.assign({}, BASE_STYLE, {
       borderLeftColor: c.border,
@@ -185,7 +183,11 @@
     if (rec === 'dealer_suggest') {
       content = el('div', { style: style }, [
         dismiss,
-        el('div', { style: { fontWeight: '700', marginBottom: '4px', fontSize: '15px' } }, 'Local pickup available'),
+        el(
+          'div',
+          { style: { fontWeight: '700', marginBottom: '4px', fontSize: '15px' } },
+          'Local pickup available'
+        ),
         el(
           'div',
           { style: { marginBottom: '8px' } },
@@ -195,11 +197,7 @@
           ? el(
               'div',
               { style: { marginBottom: '12px' } },
-              'Available at ' +
-                dealer.name +
-                ' (' +
-                dealer.distance_miles +
-                ' mi away)'
+              'Available at ' + dealer.name + ' (' + dealer.distance_miles + ' mi away)'
             )
           : null,
         el('div', null, [
@@ -232,16 +230,10 @@
           { style: { fontWeight: '700', marginBottom: '4px', fontSize: '15px' } },
           'Shipping on this order is ' + rate
         ),
-        el(
-          'div',
-          { style: { marginBottom: '4px' } },
-          "That's " + pct + ' of your order total.'
-        ),
+        el('div', { style: { marginBottom: '4px' } }, "That's " + pct + ' of your order total.'),
         dealer
           ? el('div', { style: { marginBottom: '4px', fontWeight: '600' } }, [
-              document.createTextNode(
-                'Save by picking up at ' + dealer.name
-              ),
+              document.createTextNode('Save by picking up at ' + dealer.name),
             ])
           : null,
         dealer
@@ -286,12 +278,13 @@
         ]),
       ])
     } else if (rec === 'ltl_suggest') {
-      var pkgInfo = est
-        ? est.packages +
+      var freightInfo = data.freight || est
+      var pkgInfo = freightInfo
+        ? freightInfo.packages +
           ' package' +
-          (est.packages > 1 ? 's' : '') +
+          (freightInfo.packages > 1 ? 's' : '') +
           ', ' +
-          Math.round(est.totalWeightLb) +
+          Math.round(freightInfo.totalWeightLb) +
           ' lbs'
         : 'multiple packages'
       content = el('div', { style: style }, [
@@ -301,11 +294,7 @@
           { style: { fontWeight: '700', marginBottom: '4px', fontSize: '15px' } },
           'Large order \u2014 freight may save you money'
         ),
-        el(
-          'div',
-          { style: { marginBottom: '4px' } },
-          pkgInfo
-        ),
+        el('div', { style: { marginBottom: '4px' } }, pkgInfo),
         el(
           'div',
           { style: { marginBottom: '12px' } },
@@ -446,8 +435,7 @@
   // -----------------------------------------------------------------------
 
   function fetchEstimate(items, zip, subtotal, cb) {
-    var controller =
-      typeof AbortController !== 'undefined' ? new AbortController() : null
+    var controller = typeof AbortController !== 'undefined' ? new AbortController() : null
     var timer = controller
       ? setTimeout(function () {
           controller.abort()
@@ -518,7 +506,7 @@
         return r.json()
       })
       .then(function (cart) {
-        log('Cart:', cart.item_count, 'items, $' + (cart.total_price / 100))
+        log('Cart:', cart.item_count, 'items, $' + cart.total_price / 100)
         if (!cart || !cart.item_count) {
           log('Empty cart — skipping')
           return
@@ -527,6 +515,7 @@
         var items = cart.items.map(function (item) {
           return {
             sku: item.sku || item.variant_id.toString(),
+            variantId: String(item.variant_id),
             quantity: item.quantity,
             grams: item.grams || 0,
           }

@@ -32,6 +32,10 @@ const CART_FRAGMENT = `
             ... on ProductVariant {
               id
               title
+              sku
+              weight
+              weightUnit
+              requiresShipping
               price { amount currencyCode }
               product {
                 title
@@ -148,6 +152,10 @@ function parseCartLine(node: Record<string, unknown>): CartLine {
       id: merch.id as string,
       title: merch.title as string,
       price: merch.price as Money,
+      sku: (merch.sku as string | null) ?? null,
+      weight: (merch.weight as number | null) ?? null,
+      weightUnit: (merch.weightUnit as string | null) ?? null,
+      requiresShipping: merch.requiresShipping as boolean | undefined,
       product: {
         title: product.title as string,
         handle: product.handle as string,

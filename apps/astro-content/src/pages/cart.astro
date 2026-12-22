@@ -38,3 +38,35 @@ const breadcrumbItems = [
     </div>
   </section>
 </BaseLayout>
+
+<style is:global>
+  @media (max-width: 767px) {
+    html:has([data-mobile-cart-checkout]) {
+      scroll-padding-bottom: var(--mobile-cart-checkout-height, 0px);
+    }
+
+    body:has([data-mobile-cart-checkout]) {
+      padding-bottom: var(--mobile-cart-checkout-height, 0px);
+    }
+
+    body:has([data-mobile-cart-checkout]) [data-chat-widget] {
+      bottom: calc(1.25rem + var(--mobile-cart-checkout-height, 0px));
+      max-height: calc(100dvh - 2.5rem - var(--mobile-cart-checkout-height, 0px));
+    }
+
+    /* Keep the existing ZIP input and on-screen keyboard unobstructed. */
+    body:has(
+        [data-cart-zip]:focus,
+        [data-chat-widget] input:focus,
+        [data-chat-widget] textarea:focus
+      )
+      [data-mobile-cart-checkout] {
+      visibility: hidden;
+    }
+
+    body:has([data-chat-widget] input:focus, [data-chat-widget] textarea:focus) [data-chat-widget] {
+      bottom: 1.25rem;
+      max-height: calc(100dvh - 2.5rem);
+    }
+  }
+</style>
