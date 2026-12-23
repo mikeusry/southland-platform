@@ -132,10 +132,15 @@ test('both product pages wire compact purchasing, tested calculation and quote p
   assert.match(page, /commercialQuoteKind=\{quoteKind\}/)
   assert.match(page, /id="port-application"/)
   assert.match(page, /id="d2-application"/)
-  assert.match(
-    page,
-    /Food-contact sanitizing requires 60 seconds of\s+exposure; non-food-contact sanitizing requires 10 seconds/
+  const d2Content = readFileSync(
+    new URL('../content/products/alpet-d2-surface-sanitizer.mdx', import.meta.url),
+    'utf8'
   )
+  assert.match(d2Content, /Kills bacteria on contact/)
+  assert.match(d2Content, /value: "<60s"/)
+  assert.match(d2Content, /Same EPA-registered formula/)
+  assert.match(page, /073232-00001-20200421\.pdf/)
+  assert.match(page, /Alpet-D2-SDS-2026\.pdf/)
   assert.match(atc, /portVaultPlan\(vaults, variants\)/)
   assert.match(atc, /d2QuartPrice\(selectedVariant\)/)
   assert.match(atc, /handleGuideChoice\(variant.id, count\)/)

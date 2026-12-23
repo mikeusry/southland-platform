@@ -130,7 +130,16 @@ if (!B) throw new Error('Set CRO_PREVIEW_URL to the exact preview URL')
         assert.equal(await a.getByRole('button', { name: /Choose [0-9]/ }).count(), 0)
         console.log('PASS PORT calculator')
       } else {
-        assert.match(await p.locator('#d2-application').innerText(), /60 seconds.*10 seconds/s)
+        assert.match(
+          await p.locator('main').innerText(),
+          /Kills E\. coli, Salmonella, Listeria, and Staph on contact/
+        )
+        assert.ok(
+          await p
+            .locator('#d2-application')
+            .getByRole('link', { name: 'EPA master label' })
+            .isVisible()
+        )
         assert.match(await a.innerText(), /\$8.10\/qt equivalent/)
         console.log('PASS D2 label and unit price')
       }
