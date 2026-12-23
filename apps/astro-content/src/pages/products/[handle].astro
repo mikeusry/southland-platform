@@ -132,11 +132,15 @@ const commercialQuoteKind = isBob
       : undefined
 const isPort = product.handle === 'holding-tank-treatment'
 const isSouthlandD2 = product.handle === 'alpet-d2-surface-sanitizer'
-const quoteKind = commercialQuoteKind ?? (isPort ? 'port' : isSouthlandD2 ? 'd2' : undefined)
+const isZeroPoint = product.handle === 'zeropoint-industrial'
+const quoteKind =
+  commercialQuoteKind ??
+  (isPort ? 'port' : isSouthlandD2 ? 'd2' : isZeroPoint ? 'zeropoint' : undefined)
 const compactCommercial = Boolean(commercialQuoteKind)
 const isPureBs = product.handle === 'pure-b-s-bio-surfactant'
 const isRevival = product.handle === 'turf-revival'
-const compactBuying = compactCommercial || isPureBs || isRevival || isPort || isSouthlandD2
+const compactBuying =
+  compactCommercial || isPureBs || isRevival || isPort || isSouthlandD2 || isZeroPoint
 const revivalRefill = isRevival
   ? product.variants.find((variant) => variant.sku === 'REVIVAL-Q' && variant.availableForSale)
   : undefined
@@ -775,9 +779,19 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
           </div>
         )
       }
-      <div class:list={['grid md:grid-cols-2 md:gap-12', compactBuying ? 'gap-5' : 'gap-8']}>
+      <div
+        class:list={[
+          'grid',
+          isZeroPoint ? 'lg:grid-cols-2 lg:gap-12' : 'md:grid-cols-2 md:gap-12',
+          compactBuying ? 'gap-5' : 'gap-8',
+        ]}
+      >
         {/* Left: Image gallery */}
-        <div class:list={[compactBuying && 'order-2 md:order-1']}>
+        <div
+          class:list={[
+            compactBuying && (isZeroPoint ? 'order-2 lg:order-1' : 'order-2 md:order-1'),
+          ]}
+        >
           <ImageGallery
             client:load
             images={product.images}
@@ -788,7 +802,12 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
         </div>
 
         {/* Right: Product info + add to cart */}
-        <div class:list={['flex flex-col', compactBuying && 'order-1 md:order-2']}>
+        <div
+          class:list={[
+            'flex flex-col',
+            compactBuying && (isZeroPoint ? 'order-1 lg:order-2' : 'order-1 md:order-2'),
+          ]}
+        >
           {/* Vendor badge */}
           {
             product.vendor && product.vendor !== 'Southland Organics' && (
@@ -808,7 +827,10 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
                     alt={compactCommercial ? commercialTitle : product.title}
                     width="96"
                     height="96"
-                    class="h-24 w-24 flex-shrink-0 object-contain md:hidden"
+                    class:list={[
+                      'h-24 w-24 flex-shrink-0 object-contain',
+                      isZeroPoint ? 'lg:hidden' : 'md:hidden',
+                    ]}
                   />
                 )}
                 <div>
@@ -822,11 +844,13 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
                           : displayTitle}
                   </h1>
                   <p class="mt-1 text-sm font-semibold text-gray-700 md:text-xl">
-                    {isRevival
-                      ? 'Liquid lawn aerator and microbial dethatcher'
-                      : isPort || isSouthlandD2
-                        ? shopifyBaseTitle
-                        : displayTitle}
+                    {isZeroPoint
+                      ? null
+                      : isRevival
+                        ? 'Liquid lawn aerator and microbial dethatcher'
+                        : isPort || isSouthlandD2
+                          ? shopifyBaseTitle
+                          : displayTitle}
                   </p>
                 </div>
               </div>
@@ -845,7 +869,13 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
           {/* Hero bullets (TinaCMS enriched only) */}
           {
             tina?.heroBullets && tina.heroBullets.length > 0 && (
-              <ul class:list={['mt-3 space-y-1', compactBuying && 'order-last md:order-none']}>
+              <ul
+                class:list={[
+                  'mt-3 space-y-1',
+                  compactBuying &&
+                    (isZeroPoint ? 'order-last lg:order-none' : 'order-last md:order-none'),
+                ]}
+              >
                 {tina.heroBullets.map((bullet) => (
                   <li class="flex items-start gap-2 text-sm text-gray-600">
                     <svg
@@ -873,7 +903,8 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
                 href={hubUrl}
                 class:list={[
                   'mt-2 inline-block text-sm text-brand-green-light hover:underline',
-                  compactBuying && 'order-last md:order-none',
+                  compactBuying &&
+                    (isZeroPoint ? 'order-last lg:order-none' : 'order-last md:order-none'),
                 ]}
               >
                 {resolvedProductType}
@@ -977,7 +1008,11 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
               initialVariantId={initialBuyVariantId}
               showPerGallon={isCommercialHouse}
               confirmOnAdd={product.handle === 'torched-all-natural-weed-killer'}
-              showOptionPrices={showPackGuidance || isRevival || isPort || isSouthlandD2}
+              showOptionPrices={showPackGuidance ||
+                isRevival ||
+                isPort ||
+                isSouthlandD2 ||
+                isZeroPoint}
               commercialQuoteKind={quoteKind}
             />
           </div>
@@ -1178,7 +1213,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
           }
           <div class="mt-4 flex flex-col gap-2">
             {
-              !quoteKind && (tina?.dosingInstructions || hasAppRateCalc) && (
+              (!quoteKind || isZeroPoint) && (tina?.dosingInstructions || hasAppRateCalc) && (
                 <a
                   href={hasAppRateCalc ? '#calculator' : '#application'}
                   class="flex w-full items-center justify-center gap-2 rounded-md bg-[#44883E] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2C5234]"
