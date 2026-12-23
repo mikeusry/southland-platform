@@ -131,7 +131,7 @@ if (!B) throw new Error('Set CRO_PREVIEW_URL to the exact preview URL')
         console.log('PASS PORT calculator')
       } else {
         assert.match(
-          await p.locator('main').innerText(),
+          await p.locator('main[data-pdp-tier]').innerText(),
           /Kills E\. coli, Salmonella, Listeria, and Staph on contact/
         )
         assert.ok(
