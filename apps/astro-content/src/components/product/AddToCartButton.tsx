@@ -35,7 +35,7 @@ interface Props {
    */
   confirmOnAdd?: boolean
   showOptionPrices?: boolean
-  commercialQuoteKind?: 'bob' | 'litter-life' | 'catalyst'
+  commercialQuoteKind?: 'bob' | 'litter-life' | 'catalyst' | 'port' | 'd2'
 }
 
 export function matchVariantId(variants: ProductVariant[], requested?: string | null): string {
@@ -99,6 +99,17 @@ export default function AddToCartButton({
   )
   const [quantity, setQuantity] = useState(1)
   const [affectedDrains, setAffectedDrains] = useState('')
+  const [vaults, setVaults] = useState('')
+  const vaultCount = Number(vaults)
+  const validVaultCount = Number.isSafeInteger(vaultCount) && vaultCount > 0 && vaultCount <= 100
+  const portJug = variants.find((v) => v.sku === 'PORT-2.5G' && v.availableForSale)
+  const portCase = variants.find((v) => v.sku === 'PORT-2x2.5G-Case' && v.availableForSale)
+  const portPackChoices = validVaultCount
+    ? [
+        ...(portJug ? [{ variant: portJug, count: vaultCount }] : []),
+        ...(portCase && vaultCount % 2 === 0 ? [{ variant: portCase, count: vaultCount / 2 }] : []),
+      ]
+    : []
   const drainCount = Number(affectedDrains)
   const drainBottles =
     Number.isSafeInteger(drainCount) && drainCount > 0 && drainCount <= 100
@@ -114,6 +125,16 @@ export default function AddToCartButton({
   const selectedVariant = variants.find((v) => v.id === selectedVariantId)
   const isAvailable = selectedVariant?.availableForSale ?? false
   const selectedPack = selectedVariant && showPerGallon ? packMath(selectedVariant) : null
+  const d2Quarts = selectedVariant?.sku
+    ? (
+        {
+          'BSI-D2-1Q-BOTTLE': 1,
+          'BSI-D2-4X1Q-CASE': 4,
+          'BSI-D2-12X1Q-CASE': 12,
+          'BSI-D2-5G-PAIL-SPIGOT': 20,
+        } as Record<string, number>
+      )[selectedVariant.sku.toUpperCase()]
+    : undefined
 
   useEffect(() => {
     if (!selectedVariant?.image?.url) return
@@ -320,6 +341,15 @@ export default function AddToCartButton({
               {formatPrice(selectedVariant.compareAtPrice)}
             </span>
           )}
+        {commercialQuoteKind === 'd2' && d2Quarts && (
+          <span className="text-sm text-gray-600">
+            {formatPrice({
+              ...selectedVariant.price,
+              amount: String(Number(selectedVariant.price.amount) / d2Quarts),
+            })}
+            /qt equivalent · merchandise only
+          </span>
+        )}
         {selectedPack && (
           <span className="text-sm font-medium text-gray-600">
             {selectedPack.gallons === 1
@@ -413,17 +443,73 @@ export default function AddToCartButton({
         </button>
       </div>
 
+      {commercialQuoteKind === 'port' && (
+        <details className="rounded-md border border-gray-200 p-3 text-sm">
+          <summary className="cursor-pointer font-semibold">Plan standard vault treatments</summary>
+          <label className="mt-2 block">
+            Number of 1,000-gallon vaults to treat
+            <input
+              value={vaults}
+              onChange={(e) => setVaults(e.target.value)}
+              type="number"
+              min="1"
+              max="100"
+              step="1"
+              className="ml-2 w-20 rounded border p-1"
+            />
+          </label>
+          <p className="mt-2 text-xs">
+            Label rate: 2.5 gallons of PORT and 15 gallons of water per 1,000-gallon vault, as
+            needed. Consult us for other volumes.
+          </p>
+          {validVaultCount && (
+            <p className="mt-2">
+              {vaultCount * 2.5} gallons of PORT and {vaultCount * 15} gallons of water.
+            </p>
+          )}
+          {portPackChoices.map(({ variant, count }) => (
+            <button
+              key={variant.id}
+              type="button"
+              className="mt-2 block rounded border px-2 py-1"
+              onClick={() => handleGuideChoice(variant.id, count)}
+            >
+              Choose {count} × {variant.title} —{' '}
+              {formatPrice({
+                ...variant.price,
+                amount: String(Number(variant.price.amount) * count),
+              })}{' '}
+              merchandise
+            </button>
+          ))}
+          {validVaultCount && vaultCount % 2 !== 0 && vaultCount > 1 && (
+            <p className="mt-2 text-xs">
+              For a mixed case and jug or delivered bulk pricing, request a commercial quote.
+            </p>
+          )}
+        </details>
+      )}
       {commercialQuoteKind && (
         <div className="space-y-2">
           <a
-            href="#calculator"
+            href={
+              commercialQuoteKind === 'port'
+                ? '#port-application'
+                : commercialQuoteKind === 'd2'
+                  ? '#d2-application'
+                  : '#calculator'
+            }
             className="flex w-full justify-center rounded-md border border-brand-green-dark px-3 py-2 text-sm font-semibold text-brand-green-dark"
           >
             {commercialQuoteKind === 'bob'
               ? 'Calculate my flock requirement'
               : commercialQuoteKind === 'litter-life'
                 ? 'Calculate house requirements'
-                : 'Plan water treatment'}
+                : commercialQuoteKind === 'port'
+                  ? 'Vault treatment guidance'
+                  : commercialQuoteKind === 'd2'
+                    ? 'Label and use instructions'
+                    : 'Plan water treatment'}
           </a>
           <TalkToRep
             productName={
@@ -431,12 +517,20 @@ export default function AddToCartButton({
                 ? 'Big Ole Bird'
                 : commercialQuoteKind === 'litter-life'
                   ? 'Litter Life'
-                  : 'Catalyst'
+                  : commercialQuoteKind === 'port'
+                    ? 'PORT'
+                    : commercialQuoteKind === 'd2'
+                      ? 'Alpet D2'
+                      : 'Catalyst'
             }
             productHandle={productHandle}
             isCommercial
             buttonLabel={
-              commercialQuoteKind === 'catalyst' ? 'Get a commercial quote' : 'Get a house quote'
+              ['port', 'd2'].includes(commercialQuoteKind)
+                ? 'Get a delivered commercial quote'
+                : commercialQuoteKind === 'catalyst'
+                  ? 'Get a commercial quote'
+                  : 'Get a house quote'
             }
             houseQuote={{
               kind: commercialQuoteKind,

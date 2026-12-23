@@ -20,7 +20,7 @@ interface TalkToRepProps {
   idPrefix?: string
   onSubmittingChange?: (submitting: boolean) => void
   houseQuote?: {
-    kind?: 'bob' | 'litter-life' | 'catalyst'
+    kind?: 'bob' | 'litter-life' | 'catalyst' | 'port' | 'd2'
     variantId: string
     sku?: string | null
     pack: string
@@ -54,6 +54,7 @@ export default function TalkToRep({
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState(false)
   const inFlight = useRef(false)
+  const operationQuote = houseQuote?.kind === 'port' || houseQuote?.kind === 'd2'
   const extendedQuote = houseQuote?.kind === 'litter-life' || houseQuote?.kind === 'catalyst'
 
   function handleOpen() {
@@ -80,7 +81,9 @@ export default function TalkToRep({
 
     const quoteDetails = houseQuote
       ? [
-          'House quote requested.',
+          operationQuote
+            ? 'Commercial delivered quote requested: ' + houseQuote.kind
+            : 'House quote requested.',
           'Selected pack: ' + houseQuote.pack,
           'SKU: ' + (houseQuote.sku || 'not available'),
           'Variant: ' + houseQuote.variantId,
@@ -92,8 +95,17 @@ export default function TalkToRep({
           ),
           ...(houseQuote.details ? [houseQuote.details] : []),
           'Delivery ZIP: ' + fd.get('delivery_zip'),
-          'Number of houses: ' + (fd.get('houses') || 'not specified'),
-          'Water use (if known): ' + (fd.get('water_use') || 'not specified'),
+          ...(operationQuote
+            ? [
+                'Operation details: ' + (fd.get('operation') || 'not specified'),
+                'Intended application: ' + (fd.get('application') || 'not specified'),
+                'Existing dealer/source: ' + (fd.get('dealer') || 'not specified'),
+                'Recurring requirement: ' + (fd.get('recurring') || 'not specified'),
+              ]
+            : [
+                'Number of houses: ' + (fd.get('houses') || 'not specified'),
+                'Water use (if known): ' + (fd.get('water_use') || 'not specified'),
+              ]),
           'Requested timing: ' + (fd.get('timing') || 'not specified'),
           ...(extendedQuote
             ? [
@@ -185,7 +197,7 @@ export default function TalkToRep({
       <div className="mb-3 flex items-center justify-between">
         <h4 className="text-sm font-semibold text-[#2C5234]">
           {houseQuote
-            ? houseQuote.kind === 'catalyst'
+            ? houseQuote.kind === 'catalyst' || operationQuote
               ? 'Get a commercial quote'
               : 'Get a house quote'
             : `Get help with ${productName}`}
@@ -321,28 +333,89 @@ export default function TalkToRep({
                 className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
               />
             </label>
-            <label className="block text-xs font-semibold">
-              Number of houses
-              <input
-                name="houses"
-                defaultValue={houseQuote.houses}
-                type="number"
-                min={1}
-                step={1}
-                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-              />
-            </label>
-            <label className="block text-xs font-semibold">
-              Actual water use, if known
-              <input
-                name="water_use"
-                defaultValue={houseQuote.waterUse}
-                type="text"
-                maxLength={120}
-                placeholder="Gallons per house per day (or describe)"
-                className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
-              />
-            </label>
+            {operationQuote ? (
+              <>
+                <label className="block text-xs font-semibold">
+                  {houseQuote.kind === 'port'
+                    ? 'Vault count, capacity and pump schedule'
+                    : 'Facility, surface use and current consumption'}
+                  <input
+                    name="operation"
+                    type="text"
+                    maxLength={240}
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                  />
+                </label>
+                <label className="block text-xs font-semibold">
+                  Intended application
+                  <select
+                    name="application"
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                    defaultValue=""
+                  >
+                    <option value="">Select or describe below</option>
+                    {houseQuote.kind === 'port' ? (
+                      <>
+                        <option value="Standard vault treatment">Standard vault treatment</option>
+                        <option value="Increased traffic">Increased traffic</option>
+                        <option value="Other or nonstandard">Other or nonstandard</option>
+                      </>
+                    ) : (
+                      <>
+                        <option value="Food-contact sanitizing">Food-contact sanitizing</option>
+                        <option value="Non-food-contact sanitizing">
+                          Non-food-contact sanitizing
+                        </option>
+                        <option value="Disinfection or other">Disinfection or other use</option>
+                      </>
+                    )}
+                  </select>
+                </label>
+                <label className="block text-xs font-semibold">
+                  Existing dealer or source
+                  <input
+                    name="dealer"
+                    type="text"
+                    maxLength={120}
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                  />
+                </label>
+                <label className="block text-xs font-semibold">
+                  Recurring requirement
+                  <input
+                    name="recurring"
+                    type="text"
+                    maxLength={120}
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                  />
+                </label>
+              </>
+            ) : (
+              <>
+                <label className="block text-xs font-semibold">
+                  Number of houses
+                  <input
+                    name="houses"
+                    defaultValue={houseQuote.houses}
+                    type="number"
+                    min={1}
+                    step={1}
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                  />
+                </label>
+                <label className="block text-xs font-semibold">
+                  Actual water use, if known
+                  <input
+                    name="water_use"
+                    defaultValue={houseQuote.waterUse}
+                    type="text"
+                    maxLength={120}
+                    placeholder="Gallons per house per day (or describe)"
+                    className="mt-1 w-full rounded-md border border-gray-300 px-3 py-2 text-sm"
+                  />
+                </label>
+              </>
+            )}
             {extendedQuote && (
               <>
                 {houseQuote.kind === 'litter-life' ? (
