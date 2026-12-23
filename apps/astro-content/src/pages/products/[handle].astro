@@ -130,10 +130,13 @@ const commercialQuoteKind = isBob
     : isCatalystPowder
       ? 'catalyst'
       : undefined
+const isPort = product.handle === 'holding-tank-treatment'
+const isSouthlandD2 = product.handle === 'alpet-d2-surface-sanitizer'
+const quoteKind = commercialQuoteKind ?? (isPort ? 'port' : isSouthlandD2 ? 'd2' : undefined)
 const compactCommercial = Boolean(commercialQuoteKind)
 const isPureBs = product.handle === 'pure-b-s-bio-surfactant'
 const isRevival = product.handle === 'turf-revival'
-const compactBuying = compactCommercial || isPureBs || isRevival
+const compactBuying = compactCommercial || isPureBs || isRevival || isPort || isSouthlandD2
 const revivalRefill = isRevival
   ? product.variants.find((variant) => variant.sku === 'REVIVAL-Q' && variant.availableForSale)
   : undefined
@@ -814,10 +817,16 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
                       ? commercialTitle
                       : isPureBs
                         ? 'Pure B.S. Bio Surfactant'
-                        : 'Revival'}
+                        : isRevival
+                          ? 'Revival'
+                          : displayTitle}
                   </h1>
                   <p class="mt-1 text-sm font-semibold text-gray-700 md:text-xl">
-                    {isRevival ? 'Liquid lawn aerator and microbial dethatcher' : displayTitle}
+                    {isRevival
+                      ? 'Liquid lawn aerator and microbial dethatcher'
+                      : isPort || isSouthlandD2
+                        ? shopifyBaseTitle
+                        : displayTitle}
                   </p>
                 </div>
               </div>
@@ -968,8 +977,8 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
               initialVariantId={initialBuyVariantId}
               showPerGallon={isCommercialHouse}
               confirmOnAdd={product.handle === 'torched-all-natural-weed-killer'}
-              showOptionPrices={showPackGuidance || isRevival}
-              commercialQuoteKind={commercialQuoteKind}
+              showOptionPrices={showPackGuidance || isRevival || isPort || isSouthlandD2}
+              commercialQuoteKind={quoteKind}
             />
           </div>
 
@@ -1020,6 +1029,67 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
             )
           }
 
+          {
+            isPort && (
+              <div id="port-application" class="mt-3 rounded-md border border-gray-200 p-3 text-sm">
+                <p>
+                  <strong>Vault toilets:</strong> The gallon and 2.5-gallon label specifies 2.5
+                  gallons of PORT and 15 gallons of water per 1,000-gallon vault as needed; during
+                  increased traffic, add 1 gallon between cleanouts or as needed.
+                </p>
+                <p class="mt-2">
+                  For a standard 1,000-gallon vault, choose one 2.5-gallon jug; a 5-gallon case
+                  supplies two standard treatments. For other tank sizes, ask us before ordering.
+                </p>
+                <p class="mt-2">
+                  Maintaining a residential septic tank?{' '}
+                  <a
+                    href="/products/pour-the-port-septic-tank-treatment/"
+                    class="font-semibold underline"
+                  >
+                    See the separate septic treatment.
+                  </a>
+                </p>
+              </div>
+            )
+          }
+          {
+            isSouthlandD2 && (
+              <div id="d2-application" class="mt-3 rounded-md border border-gray-200 p-3 text-sm">
+                <p>
+                  See the{' '}
+                  <a
+                    href="https://www3.epa.gov/pesticides/chem_search/ppls/073232-00001-20200421.pdf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-semibold underline"
+                  >
+                    EPA master label
+                  </a>{' '}
+                  or{' '}
+                  <a
+                    href="https://d2sanitizers.com/products/alpet-d2-surface-sanitizer/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-semibold underline"
+                  >
+                    D2 specialist site for technical documents and bulk formats
+                  </a>
+                  . Review the{' '}
+                  <a
+                    href="https://www.bestsanitizers.com/wp-content/uploads/2025/12/Alpet-D2-SDS-2026.pdf"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="font-semibold underline"
+                  >
+                    manufacturer safety data sheet
+                  </a>{' '}
+                  for transport and handling. Request a delivered quote for bulk or special shipping
+                  requirements.
+                </p>
+              </div>
+            )
+          }
           {/* Trust microcopy row — directly under Add to Cart */}
           <div
             class="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-gray-600"
@@ -1108,7 +1178,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
           }
           <div class="mt-4 flex flex-col gap-2">
             {
-              !compactCommercial && (tina?.dosingInstructions || hasAppRateCalc) && (
+              !quoteKind && (tina?.dosingInstructions || hasAppRateCalc) && (
                 <a
                   href={hasAppRateCalc ? '#calculator' : '#application'}
                   class="flex w-full items-center justify-center gap-2 rounded-md bg-[#44883E] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#2C5234]"
@@ -1118,7 +1188,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
               )
             }
             {
-              !compactCommercial && (
+              !quoteKind && (
                 <TalkToRep
                   client:load
                   productName={tina?.name ?? product.title}
@@ -1134,7 +1204,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
 
           {/* Case builder upsell — gallon products only */}
           {
-            hasGallonVariant && (
+            !isPort && hasGallonVariant && (
               <a
                 href="/build-a-case/"
                 class="group mt-5 block rounded-lg border-2 border-[#2C5234]/20 bg-gradient-to-r from-green-50 to-emerald-50 p-4 transition-all hover:border-[#2C5234]/40 hover:shadow-md"
@@ -1199,7 +1269,7 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
 
           {/* Volume / tier pricing card */}
           {
-            tina?.volumeTiers && tina.volumeTiers.length > 0 && (
+            !isPort && tina?.volumeTiers && tina.volumeTiers.length > 0 && (
               <div class="mt-5 rounded-lg border border-gray-200 bg-gray-50 p-4">
                 <h3 class="mb-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
                   Buying for an operation?
