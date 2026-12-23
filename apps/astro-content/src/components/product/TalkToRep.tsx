@@ -37,7 +37,8 @@ export default function TalkToRep({
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState(false)
   const inFlight = useRef(false)
-  const operationQuote = houseQuote?.kind === 'port' || houseQuote?.kind === 'd2'
+  const operationQuote =
+    houseQuote?.kind === 'port' || houseQuote?.kind === 'd2' || houseQuote?.kind === 'zeropoint'
   const extendedQuote = houseQuote?.kind === 'litter-life' || houseQuote?.kind === 'catalyst'
 
   function handleOpen() {
@@ -270,6 +271,7 @@ export default function TalkToRep({
               Delivery ZIP *
               <input
                 name="delivery_zip"
+                defaultValue={houseQuote.deliveryZip}
                 type="text"
                 inputMode="numeric"
                 autoComplete="postal-code"
@@ -300,7 +302,11 @@ export default function TalkToRep({
                     defaultValue=""
                   >
                     <option value="">Select or describe below</option>
-                    {houseQuote.kind === 'port' ? (
+                    {houseQuote.kind === 'zeropoint' ? (
+                      <option value="Commercial use — describe below">
+                        Commercial use — describe below
+                      </option>
+                    ) : houseQuote.kind === 'port' ? (
                       <>
                         <option value="Standard vault treatment">Standard vault treatment</option>
                         <option value="Increased traffic">Increased traffic</option>

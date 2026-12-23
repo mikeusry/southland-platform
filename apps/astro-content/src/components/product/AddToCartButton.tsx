@@ -13,6 +13,7 @@ import { addedToCartLabel, handleCheckoutLinkClick } from '../../lib/checkout-li
 import { gallonsFromVariant, pricePerGallon } from '../../lib/gallonsFromPackTitle'
 import { getProductSizeGuide } from './productSizeGuides'
 import TalkToRep from './TalkToRep'
+import ZeroPointShipping from './ZeroPointShipping'
 import { d2QuartPrice, portVaultPlan } from '../../lib/portD2Buying'
 
 interface Props {
@@ -36,7 +37,7 @@ interface Props {
    */
   confirmOnAdd?: boolean
   showOptionPrices?: boolean
-  commercialQuoteKind?: 'bob' | 'litter-life' | 'catalyst' | 'port' | 'd2'
+  commercialQuoteKind?: 'bob' | 'litter-life' | 'catalyst' | 'port' | 'd2' | 'zeropoint'
 }
 
 export function matchVariantId(variants: ProductVariant[], requested?: string | null): string {
@@ -99,6 +100,7 @@ export default function AddToCartButton({
     matchVariantId(variants, initialVariantId)
   )
   const [quantity, setQuantity] = useState(1)
+  const [shippingZip, setShippingZip] = useState('')
   const [affectedDrains, setAffectedDrains] = useState('')
   const [vaults, setVaults] = useState('')
   const vaultPlan = portVaultPlan(vaults, variants)
@@ -469,28 +471,47 @@ export default function AddToCartButton({
           )}
         </details>
       )}
+      {commercialQuoteKind === 'zeropoint' && isAvailable && (
+        <ZeroPointShipping
+          variant={selectedVariant}
+          quantity={quantity}
+          zip={shippingZip}
+          onZipChange={setShippingZip}
+        />
+      )}
+      {commercialQuoteKind === 'zeropoint' && quantity > 1 && (
+        <p className="text-sm font-semibold">
+          Item total:{' '}
+          {formatPrice({
+            amount: String(Number(selectedVariant.price.amount) * quantity),
+            currencyCode: selectedVariant.price.currencyCode,
+          })}
+        </p>
+      )}
       {commercialQuoteKind && (
         <div className="space-y-2">
-          <a
-            href={
-              commercialQuoteKind === 'port'
-                ? '#port-application'
-                : commercialQuoteKind === 'd2'
-                  ? '#d2-application'
-                  : '#calculator'
-            }
-            className="flex w-full justify-center rounded-md border border-brand-green-dark px-3 py-2 text-sm font-semibold text-brand-green-dark"
-          >
-            {commercialQuoteKind === 'bob'
-              ? 'Calculate my flock requirement'
-              : commercialQuoteKind === 'litter-life'
-                ? 'Calculate house requirements'
-                : commercialQuoteKind === 'port'
-                  ? 'Vault treatment guidance'
+          {commercialQuoteKind !== 'zeropoint' && (
+            <a
+              href={
+                commercialQuoteKind === 'port'
+                  ? '#port-application'
                   : commercialQuoteKind === 'd2'
-                    ? 'Label and use instructions'
-                    : 'Plan water treatment'}
-          </a>
+                    ? '#d2-application'
+                    : '#calculator'
+              }
+              className="flex w-full justify-center rounded-md border border-brand-green-dark px-3 py-2 text-sm font-semibold text-brand-green-dark"
+            >
+              {commercialQuoteKind === 'bob'
+                ? 'Calculate my flock requirement'
+                : commercialQuoteKind === 'litter-life'
+                  ? 'Calculate house requirements'
+                  : commercialQuoteKind === 'port'
+                    ? 'Vault treatment guidance'
+                    : commercialQuoteKind === 'd2'
+                      ? 'Label and use instructions'
+                      : 'Plan water treatment'}
+            </a>
+          )}
           <TalkToRep
             productName={
               commercialQuoteKind === 'bob'
@@ -501,12 +522,14 @@ export default function AddToCartButton({
                     ? 'PORT'
                     : commercialQuoteKind === 'd2'
                       ? 'Alpet D2'
-                      : 'Catalyst'
+                      : commercialQuoteKind === 'zeropoint'
+                        ? 'ZeroPoint'
+                        : 'Catalyst'
             }
             productHandle={productHandle}
             isCommercial
             buttonLabel={
-              ['port', 'd2'].includes(commercialQuoteKind)
+              ['port', 'd2', 'zeropoint'].includes(commercialQuoteKind)
                 ? 'Get a delivered commercial quote'
                 : commercialQuoteKind === 'catalyst'
                   ? 'Get a commercial quote'
@@ -519,6 +542,7 @@ export default function AddToCartButton({
               pack: selectedVariant.title,
               quantity,
               price: formatPrice(selectedVariant.price),
+              deliveryZip: commercialQuoteKind === 'zeropoint' ? shippingZip : undefined,
             }}
           />
         </div>

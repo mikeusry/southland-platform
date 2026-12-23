@@ -1,10 +1,11 @@
 export type HouseQuote = {
-  kind?: 'bob' | 'litter-life' | 'catalyst' | 'port' | 'd2'
+  kind?: 'bob' | 'litter-life' | 'catalyst' | 'port' | 'd2' | 'zeropoint'
   variantId: string
   sku?: string | null
   pack: string
   quantity: number
   price: string
+  deliveryZip?: string
   otherPacks?: {
     variantId: string
     sku?: string | null
@@ -22,7 +23,8 @@ export function buildCommercialQuoteDetails(
   houseQuote: HouseQuote | undefined,
   fd: FormData
 ): string {
-  const operationQuote = houseQuote?.kind === 'port' || houseQuote?.kind === 'd2'
+  const operationQuote =
+    houseQuote?.kind === 'port' || houseQuote?.kind === 'd2' || houseQuote?.kind === 'zeropoint'
   const extendedQuote = houseQuote?.kind === 'litter-life' || houseQuote?.kind === 'catalyst'
   return houseQuote
     ? [

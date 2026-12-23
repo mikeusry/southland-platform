@@ -128,7 +128,7 @@ test('both product pages wire compact purchasing, tested calculation and quote p
   )
   assert.match(page, /const isPort = product.handle === 'holding-tank-treatment'/)
   assert.match(page, /const isSouthlandD2 = product.handle === 'alpet-d2-surface-sanitizer'/)
-  assert.match(page, /const compactBuying = .*isPort.*isSouthlandD2/)
+  assert.match(page, /const compactBuying =\s+.*isPort.*isSouthlandD2/)
   assert.match(page, /: isRevival\s*\? 'Revival'\s*:\s*displayTitle/)
   assert.match(page, /commercialQuoteKind=\{quoteKind\}/)
   assert.match(page, /id="port-application"/)
