@@ -65,7 +65,12 @@ if (!B) throw new Error('Set CRO_PREVIEW_URL to the exact preview URL')
           .getByRole('button', { name: 'Add to Cart', exact: true })
           .boundingBox()
         assert(box.y + box.height <= 844, JSON.stringify(box))
-        assert.match(await p.locator('h1').first().innerText(), new RegExp(name, 'i'))
+        assert.equal(
+          await p.locator('h1').first().innerText(),
+          handle === 'holding-tank-treatment'
+            ? "The vault toilet doesn't have to smell."
+            : "Biosecurity that doesn't slow you down"
+        )
         console.log('PASS', name, width, Math.round(box.y + box.height))
       }
       const a = p.locator('#pdp-atc')

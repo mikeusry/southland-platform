@@ -819,16 +819,14 @@ Astro.response.headers.set('Cache-Control', 'public, s-maxage=3600, stale-while-
                         ? 'Pure B.S. Bio Surfactant'
                         : isRevival
                           ? 'Revival'
-                          : product.title}
+                          : displayTitle}
                   </h1>
                   <p class="mt-1 text-sm font-semibold text-gray-700 md:text-xl">
                     {isRevival
                       ? 'Liquid lawn aerator and microbial dethatcher'
-                      : isPort
-                        ? 'Holding tank treatment for vault operators'
-                        : isSouthlandD2
-                          ? 'Ready-to-use surface sanitizer'
-                          : displayTitle}
+                      : isPort || isSouthlandD2
+                        ? shopifyBaseTitle
+                        : displayTitle}
                   </p>
                 </div>
               </div>
