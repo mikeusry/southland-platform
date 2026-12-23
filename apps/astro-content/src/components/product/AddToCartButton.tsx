@@ -13,6 +13,7 @@ import { addedToCartLabel, handleCheckoutLinkClick } from '../../lib/checkout-li
 import { gallonsFromVariant, pricePerGallon } from '../../lib/gallonsFromPackTitle'
 import { getProductSizeGuide } from './productSizeGuides'
 import TalkToRep from './TalkToRep'
+import { d2QuartPrice, portVaultPlan } from '../../lib/portD2Buying'
 
 interface Props {
   variants: ProductVariant[]
@@ -100,16 +101,7 @@ export default function AddToCartButton({
   const [quantity, setQuantity] = useState(1)
   const [affectedDrains, setAffectedDrains] = useState('')
   const [vaults, setVaults] = useState('')
-  const vaultCount = Number(vaults)
-  const validVaultCount = Number.isSafeInteger(vaultCount) && vaultCount > 0 && vaultCount <= 100
-  const portJug = variants.find((v) => v.sku === 'PORT-2.5G' && v.availableForSale)
-  const portCase = variants.find((v) => v.sku === 'PORT-2x2.5G-Case' && v.availableForSale)
-  const portPackChoices = validVaultCount
-    ? [
-        ...(portJug ? [{ variant: portJug, count: vaultCount }] : []),
-        ...(portCase && vaultCount % 2 === 0 ? [{ variant: portCase, count: vaultCount / 2 }] : []),
-      ]
-    : []
+  const vaultPlan = portVaultPlan(vaults, variants)
   const drainCount = Number(affectedDrains)
   const drainBottles =
     Number.isSafeInteger(drainCount) && drainCount > 0 && drainCount <= 100
@@ -125,16 +117,7 @@ export default function AddToCartButton({
   const selectedVariant = variants.find((v) => v.id === selectedVariantId)
   const isAvailable = selectedVariant?.availableForSale ?? false
   const selectedPack = selectedVariant && showPerGallon ? packMath(selectedVariant) : null
-  const d2Quarts = selectedVariant?.sku
-    ? (
-        {
-          'BSI-D2-1Q-BOTTLE': 1,
-          'BSI-D2-4X1Q-CASE': 4,
-          'BSI-D2-12X1Q-CASE': 12,
-          'BSI-D2-5G-PAIL-SPIGOT': 20,
-        } as Record<string, number>
-      )[selectedVariant.sku.toUpperCase()]
-    : undefined
+  const d2UnitPrice = selectedVariant && d2QuartPrice(selectedVariant)
 
   useEffect(() => {
     if (!selectedVariant?.image?.url) return
@@ -341,13 +324,9 @@ export default function AddToCartButton({
               {formatPrice(selectedVariant.compareAtPrice)}
             </span>
           )}
-        {commercialQuoteKind === 'd2' && d2Quarts && (
+        {commercialQuoteKind === 'd2' && d2UnitPrice && (
           <span className="text-sm text-gray-600">
-            {formatPrice({
-              ...selectedVariant.price,
-              amount: String(Number(selectedVariant.price.amount) / d2Quarts),
-            })}
-            /qt equivalent · merchandise only
+            {formatPrice(d2UnitPrice)}/qt equivalent · merchandise only
           </span>
         )}
         {selectedPack && (
@@ -462,12 +441,13 @@ export default function AddToCartButton({
             Label rate: 2.5 gallons of PORT and 15 gallons of water per 1,000-gallon vault, as
             needed. Consult us for other volumes.
           </p>
-          {validVaultCount && (
+          {vaultPlan && (
             <p className="mt-2">
-              {vaultCount * 2.5} gallons of PORT and {vaultCount * 15} gallons of water.
+              {vaultPlan.productGallons} gallons of PORT and {vaultPlan.waterGallons} gallons of
+              water.
             </p>
           )}
-          {portPackChoices.map(({ variant, count }) => (
+          {vaultPlan?.choices.map(({ variant, count, subtotal }) => (
             <button
               key={variant.id}
               type="button"
@@ -477,12 +457,12 @@ export default function AddToCartButton({
               Choose {count} × {variant.title} —{' '}
               {formatPrice({
                 ...variant.price,
-                amount: String(Number(variant.price.amount) * count),
+                amount: subtotal.amount,
               })}{' '}
               merchandise
             </button>
           ))}
-          {validVaultCount && vaultCount % 2 !== 0 && vaultCount > 1 && (
+          {vaultPlan && vaultPlan.vaultCount % 2 !== 0 && vaultPlan.vaultCount > 1 && (
             <p className="mt-2 text-xs">
               For a mixed case and jug or delivered bulk pricing, request a commercial quote.
             </p>
