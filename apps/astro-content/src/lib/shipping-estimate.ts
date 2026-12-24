@@ -27,3 +27,24 @@ export function shippingEstimateRequest(cart: Cart, destinationZip: string) {
       : lines.reduce((sum, line) => sum + Number(line.cost.totalAmount.amount), 0)
   return { items, destinationZip, cartSubtotal }
 }
+
+// Nexus public rates are USD. Round each component to cents before adding.
+export function estimatedCartTotal(
+  subtotal: string,
+  currency: string,
+  shippingRate: number | undefined
+): number | null {
+  const amount = Number(subtotal)
+  if (
+    currency !== 'USD' ||
+    !subtotal.trim() ||
+    !Number.isFinite(amount) ||
+    amount < 0 ||
+    shippingRate === undefined ||
+    !Number.isFinite(shippingRate) ||
+    shippingRate < 0
+  ) {
+    return null
+  }
+  return (Math.round(amount * 100) + Math.round(shippingRate * 100)) / 100
+}

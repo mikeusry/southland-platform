@@ -17,7 +17,7 @@ import {
 } from '../../lib/cart'
 import { trackViewCart, trackRemoveFromCart, trackBeginCheckout } from '../../lib/ecommerce-events'
 import { handleCheckoutLinkClick } from '../../lib/checkout-link'
-import { shippingEstimateRequest } from '../../lib/shipping-estimate'
+import { estimatedCartTotal, shippingEstimateRequest } from '../../lib/shipping-estimate'
 
 const NEXUS_API = 'https://nexus.southlandorganics.com/api/public/shipping-estimate'
 
@@ -180,15 +180,27 @@ function MobileCheckoutBar({
   disabled,
   checkingOut,
   estimate,
+  estimateLoading,
+  estimateError,
+  onEstimateShipping,
   onCheckout,
 }: {
   cart: Cart
   disabled: boolean
   checkingOut: boolean
   estimate: ShippingEstimate | null
+  estimateLoading: boolean
+  estimateError: boolean
+  onEstimateShipping?: () => void
   onCheckout: (event: MouseEvent) => void
 }) {
   const barRef = useRef<HTMLDivElement>(null)
+  const subtotal = cart.cost.subtotalAmount
+  const needsFreight = estimate?.analysis.recommendation === 'ltl_suggest'
+  const rate = needsFreight || estimateLoading || estimateError ? null : estimate?.estimate
+  const acceptedRate =
+    rate?.lowestRate === 0 && rate.carrier !== 'free' ? undefined : rate?.lowestRate
+  const total = estimatedCartTotal(subtotal.amount, subtotal.currencyCode, acceptedRate)
 
   useEffect(() => {
     const bar = barRef.current
@@ -213,18 +225,38 @@ function MobileCheckoutBar({
       className="fixed inset-x-0 bottom-0 z-40 border-t border-gray-200 bg-white px-4 pt-3 shadow-[0_-4px_16px_rgba(0,0,0,0.08)] md:hidden"
       style={{ paddingBottom: 'calc(0.75rem + env(safe-area-inset-bottom, 0px))' }}
     >
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
-        <span className="font-medium text-gray-700">Subtotal</span>
-        <strong className="font-semibold text-gray-900">
-          {formatPrice(cart.cost.subtotalAmount.amount, cart.cost.subtotalAmount.currencyCode)}
-        </strong>
-        <span className="w-full text-xs text-gray-600">
-          {estimate?.analysis.recommendation === 'ltl_suggest'
-            ? 'Freight quote needed'
-            : estimate?.estimate
-              ? `Estimated shipping ${formatPrice(String(estimate.estimate.lowestRate))} · final rate at checkout`
-              : 'Shipping calculated at checkout'}
-        </span>
+      <div className="mb-2 text-sm">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <span className="font-medium text-gray-700">
+            {total === null ? 'Subtotal' : 'Estimated total before tax'}
+          </span>
+          <strong className="font-semibold text-gray-900">
+            {formatPrice(total === null ? subtotal.amount : String(total), subtotal.currencyCode)}
+          </strong>
+        </div>
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-xs text-gray-600">
+          <span aria-live="polite">
+            {estimateLoading
+              ? 'Updating shipping estimate…'
+              : needsFreight
+                ? 'Freight quote needed'
+                : total !== null && rate
+                  ? `Estimated shipping: ${formatPrice(String(rate.lowestRate), subtotal.currencyCode)} · final discounts and rate at checkout`
+                  : estimateError || rate
+                    ? 'Estimate unavailable · final rate at checkout'
+                    : 'Shipping calculated at checkout'}
+          </span>
+          {onEstimateShipping && total === null && !estimateLoading && !needsFreight && (
+            <button
+              type="button"
+              disabled={checkingOut}
+              onClick={onEstimateShipping}
+              className="min-h-11 font-medium text-brand-green-dark underline"
+            >
+              Estimate shipping
+            </button>
+          )}
+        </div>
       </div>
       <a
         href={disabled ? undefined : cart.checkoutUrl}
@@ -250,10 +282,12 @@ export default function CartPage() {
   const checkoutInFlight = useRef(false)
 
   // A quote belongs to a specific ZIP, cart composition and subtotal.
+  const zipInputRef = useRef<HTMLInputElement>(null)
   const [zip, setZip] = useState('')
   const [submittedZip, setSubmittedZip] = useState('')
   const [retry, setRetry] = useState(0)
   const [quote, setQuote] = useState<{ key: string; result: ShippingEstimate | null } | null>(null)
+  const hasShippableItems = cart?.lines.some((line) => line.merchandise.requiresShipping !== false)
   const estimateInput =
     cart && !updating && zip === submittedZip ? shippingEstimateRequest(cart, zip) : null
   const estimateKey = estimateInput ? JSON.stringify(estimateInput) : ''
@@ -603,7 +637,7 @@ export default function CartPage() {
             )}
 
             {/* Optional ZIP estimate; checkout confirms actual service and final rate. */}
-            {cart.lines.some((line) => line.merchandise.requiresShipping !== false) ? (
+            {hasShippableItems ? (
               <div className="space-y-2">
                 <div className="flex flex-wrap justify-between gap-x-2 text-gray-500">
                   <dt>Shipping</dt>
@@ -647,6 +681,7 @@ export default function CartPage() {
                     type="text"
                     inputMode="numeric"
                     maxLength={5}
+                    ref={zipInputRef}
                     data-cart-zip
                     placeholder="ZIP code"
                     aria-label="Delivery ZIP code"
@@ -778,6 +813,16 @@ export default function CartPage() {
         disabled={checkoutDisabled}
         checkingOut={checkingOut}
         estimate={shippingEstimate}
+        estimateLoading={estimateLoading}
+        estimateError={estimateError}
+        onEstimateShipping={
+          hasShippableItems
+            ? () => {
+                zipInputRef.current?.scrollIntoView({ block: 'center' })
+                zipInputRef.current?.focus({ preventScroll: true })
+              }
+            : undefined
+        }
         onCheckout={handleCartCheckout}
       />
     </div>
