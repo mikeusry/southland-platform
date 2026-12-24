@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import type { Cart, CartLine } from '@southland/shopify-storefront'
-import { shippingEstimateRequest } from './shipping-estimate'
+import { estimatedCartTotal, shippingEstimateRequest } from './shipping-estimate'
 
 function makeLine(
   sku: string | null,
@@ -47,4 +47,18 @@ test('uses an exact variant ID when SKU is absent; rejects missing identity and 
     null
   )
   assert.equal(shippingEstimateRequest(makeCart([line]), '3062'), null)
+})
+
+test('adds quoted parcel rates and zero-cost shipping to the merchandise subtotal', () => {
+  assert.equal(estimatedCartTotal('102.00', 'USD', 13.41), 115.41)
+  assert.equal(estimatedCartTotal('276.00', 'USD', 43.63), 319.63)
+  assert.equal(estimatedCartTotal('49.95', 'USD', 0), 49.95)
+  assert.equal(estimatedCartTotal('0.10', 'USD', 0.2), 0.3)
+})
+
+test('does not present an estimated total for unavailable or incompatible rates', () => {
+  assert.equal(estimatedCartTotal('102.00', 'USD', undefined), null)
+  assert.equal(estimatedCartTotal('102.00', 'CAD', 13.41), null)
+  assert.equal(estimatedCartTotal('102.00', 'USD', -1), null)
+  assert.equal(estimatedCartTotal('', 'USD', 0), null)
 })
