@@ -20,6 +20,7 @@ import { handleCheckoutLinkClick } from '../../lib/checkout-link'
 import { estimatedCartTotal, shippingEstimateRequest } from '../../lib/shipping-estimate'
 
 const NEXUS_API = 'https://nexus.southlandorganics.com/api/public/shipping-estimate'
+const SHIPPING_AT_CHECKOUT = 'Shipping options and price at checkout'
 
 // ─── Shipping Estimate Types ────────────────────────────────────────────────
 
@@ -181,7 +182,7 @@ function MobileCheckoutBar({
   checkingOut,
   estimate,
   estimateLoading,
-  estimateError,
+  estimateUnavailable,
   onEstimateShipping,
   onCheckout,
 }: {
@@ -190,14 +191,14 @@ function MobileCheckoutBar({
   checkingOut: boolean
   estimate: ShippingEstimate | null
   estimateLoading: boolean
-  estimateError: boolean
+  estimateUnavailable: boolean
   onEstimateShipping?: () => void
   onCheckout: (event: MouseEvent) => void
 }) {
   const barRef = useRef<HTMLDivElement>(null)
   const subtotal = cart.cost.subtotalAmount
   const needsFreight = estimate?.analysis.recommendation === 'ltl_suggest'
-  const rate = needsFreight || estimateLoading || estimateError ? null : estimate?.estimate
+  const rate = needsFreight || estimateLoading || estimateUnavailable ? null : estimate?.estimate
   const acceptedRate =
     rate?.lowestRate === 0 && rate.carrier !== 'free' ? undefined : rate?.lowestRate
   const total = estimatedCartTotal(subtotal.amount, subtotal.currencyCode, acceptedRate)
@@ -239,11 +240,11 @@ function MobileCheckoutBar({
             {estimateLoading
               ? 'Updating shipping estimate…'
               : needsFreight
-                ? 'Freight quote needed'
+                ? SHIPPING_AT_CHECKOUT
                 : total !== null && rate
                   ? `Estimated shipping: ${formatPrice(String(rate.lowestRate), subtotal.currencyCode)} · final discounts and rate at checkout`
-                  : estimateError || rate
-                    ? 'Estimate unavailable · final rate at checkout'
+                  : estimateUnavailable || rate
+                    ? SHIPPING_AT_CHECKOUT
                     : 'Shipping calculated at checkout'}
           </span>
           {onEstimateShipping && total === null && !estimateLoading && !needsFreight && (
@@ -295,7 +296,8 @@ export default function CartPage() {
   const shippingEstimate = activeQuote?.result ?? null
   const estimateLoading =
     (!!estimateKey && !activeQuote) || (updating && submittedZip === zip && zip.length === 5)
-  const estimateError = !!activeQuote && !activeQuote.result
+  const estimateUnavailable =
+    submittedZip === zip && zip.length === 5 && !shippingEstimate?.estimate
 
   useEffect(() => {
     if (!estimateKey) return
@@ -648,7 +650,7 @@ export default function CartPage() {
                         Estimating...
                       </span>
                     ) : shippingEstimate?.analysis.recommendation === 'ltl_suggest' ? (
-                      <span className="text-xs">Freight quote needed</span>
+                      <span className="text-xs">{SHIPPING_AT_CHECKOUT}</span>
                     ) : shippingEstimate?.estimate ? (
                       <span className="font-medium text-gray-900">
                         {shippingEstimate.estimate.carrier === 'free'
@@ -658,8 +660,8 @@ export default function CartPage() {
                           {shippingEstimate.estimate.serviceName ?? 'Estimated shipping'}
                         </span>
                       </span>
-                    ) : estimateError || (submittedZip === zip && zip.length === 5) ? (
-                      <span className="text-xs">Estimate unavailable. Final rate at checkout.</span>
+                    ) : estimateUnavailable ? (
+                      <span className="text-xs">{SHIPPING_AT_CHECKOUT}</span>
                     ) : (
                       <span className="text-xs">Enter ZIP below</span>
                     )}
@@ -814,7 +816,7 @@ export default function CartPage() {
         checkingOut={checkingOut}
         estimate={shippingEstimate}
         estimateLoading={estimateLoading}
-        estimateError={estimateError}
+        estimateUnavailable={estimateUnavailable}
         onEstimateShipping={
           hasShippableItems
             ? () => {
