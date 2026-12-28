@@ -1,3 +1,4 @@
+import { NEXUS_CID_KEY } from './nexus-cart-id'
 /**
  * E-commerce Event Tracking
  *
@@ -103,7 +104,16 @@ function pushToPixel(event: string, data: Record<string, unknown>, eventID?: str
     } catch (_err) {
       /* localStorage may be unavailable */
     }
+    let nexusCid: string | null = null
+    if (['begin_checkout', 'view_cart', 'add_to_cart'].includes(event)) {
+      try {
+        nexusCid = localStorage.getItem(NEXUS_CID_KEY)
+      } catch {
+        // Storage is optional.
+      }
+    }
     window.pdPixel.track(event, {
+      ...(nexusCid ? { nexus_cart_id: nexusCid } : {}),
       content_type: 'ecommerce',
       ...(persona ? { persona } : {}),
       ...data,
@@ -211,7 +221,17 @@ export function trackAddToCart(
   pushToDataLayer('add_to_cart', { currency, value, items: [item] })
   pushToPixel(
     'add_to_cart',
-    { currency, value, items: [item], content_ids: [product.handle], content_name: product.title },
+    {
+      currency,
+      value,
+      items: [item],
+      content_ids: [product.handle],
+      content_name: product.title,
+      product_quantity: quantity,
+      product_name: product.title,
+      product_id: variant.id,
+      product_price: parseFloat(variant.price.amount),
+    },
     eventID
   )
   pushToMeta(
@@ -265,7 +285,22 @@ export function trackBeginCheckout(
   pushToDataLayer('begin_checkout', { currency, value, items })
   pushToPixel(
     'begin_checkout',
-    { currency, value, item_count: items.length, content_ids: items.map((i) => i.item_id) },
+    {
+      currency,
+      value,
+      item_count: items.length,
+      content_ids: items.map((i) => i.item_id),
+      order_value: value,
+      order_currency: currency,
+      order_item_count: lines.reduce((sum, line) => sum + line.quantity, 0),
+      ...(lines.length === 1
+        ? {
+            product_quantity: lines[0].quantity,
+            product_id: lines[0].merchandise.id,
+            product_name: lines[0].merchandise.product.title,
+          }
+        : {}),
+    },
     eventID
   )
   pushToMeta(
