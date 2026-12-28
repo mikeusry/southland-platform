@@ -1,3 +1,4 @@
+import { NEXUS_CID_KEY } from './nexus-cart-id'
 /**
  * Cart State Management
  *
@@ -78,12 +79,11 @@ function captureCartException(err: Error, context: Record<string, unknown>) {
 const CART_ID_KEY = 'southland_cart_id'
 const CART_COOKIE_NAME = 'sl_cart'
 const CART_COOKIE_DAYS = 14 // Shopify carts expire after ~10 days
-const NEXUS_CID_KEY = '_nexus_cid'
 
 // ─── Identity Resolution ────────────────────────────────────────────────────
 
 /**
- * Get or create a persistent Nexus customer ID for identity resolution.
+ * Get or create a per-cart Nexus ID for rate and checkout matching.
  * Stored in localStorage, stamped on every cart line as an attribute.
  * Nexus reads this from carrier service callbacks and order webhooks
  * for deterministic matching (match_method = nexus_cid, confidence = high).
@@ -650,6 +650,7 @@ export function setCartId(cartId: string): void {
 
 export function clearCartId(): void {
   if (typeof window === 'undefined') return
+  localStorage.removeItem(NEXUS_CID_KEY)
   localStorage.removeItem(CART_ID_KEY)
   setCookie(CART_COOKIE_NAME, '', -1)
 }
@@ -1125,6 +1126,7 @@ export async function updateCartAttributesWithRetry(
 export async function addToCart(lines: CartLineInput[]): Promise<Cart> {
   const client = getClient()
   const cartId = getCartId()
+  if (!cartId && typeof window !== 'undefined') localStorage.removeItem(NEXUS_CID_KEY)
   const stamped = stampLines(lines)
   const cartAttrs = getCartLevelAttributionAttrs()
 
@@ -1176,7 +1178,7 @@ export async function addToCart(lines: CartLineInput[]): Promise<Cart> {
       // Cart may have expired — clear stale ID and create a new one
       console.warn('[cart] addToCart failed, creating new cart:', addErr)
       clearCartId()
-      cart = await sfCreateCart(client, stamped, cartAttrs)
+      cart = await sfCreateCart(client, stampLines(lines), getCartLevelAttributionAttrs())
     }
   } else {
     cart = await sfCreateCart(client, stamped, cartAttrs)

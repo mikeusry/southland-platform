@@ -786,6 +786,16 @@ export default function CartPage() {
             </div>
           </dl>
 
+          {cart.totalQuantity >= 12 && (
+            <p className="mt-4 text-sm">
+              Buying in volume?{' '}
+              <a className="underline" href="/contact/" target="_blank" rel="noopener noreferrer">
+                Ask about freight or a local dealer
+              </a>
+              .
+            </p>
+          )}
+
           {/* Checkout button */}
           <a
             href={checkoutDisabled ? undefined : cart.checkoutUrl}
