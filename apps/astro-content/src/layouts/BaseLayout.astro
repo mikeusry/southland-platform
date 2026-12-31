@@ -62,8 +62,8 @@ const openaiAdsPixelId =
 <!doctype html>
 <html lang="en">
   <head>
-    <script is:inline set:html={privacy} />
     <meta charset="UTF-8" />
+    <script is:inline set:html={privacy} />
     <script is:inline set:html={`if(window.slTrackingAllowed?.()){${earlyGoogleClickCaptureSource()}}`} />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="generator" content={Astro.generator} />
@@ -141,6 +141,7 @@ const openaiAdsPixelId =
     <script is:inline>
       if (window.slTrackingAllowed?.()) {
         const tag = document.createElement('script')
+        // Southland Organics only. Never substitute the JockShock or D2 tag.
         tag.src = 'https://tag.simpli.fi/sifitag/679871f8-7c57-41b4-a4c9-7fd24de2efb4'
         document.head.append(tag)
       }

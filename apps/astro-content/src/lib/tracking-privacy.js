@@ -48,8 +48,11 @@
   window.slTrackingOff = () => {
     let saved = false
     try {
-      document.cookie =
-        key + '=1; Max-Age=31536000; Path=/; Secure; SameSite=Lax; Domain=southlandorganics.com'
+      const domain = /(^|\.)southlandorganics\.com$/.test(location.hostname)
+        ? '; Domain=southlandorganics.com'
+        : ''
+      const secure = location.protocol === 'https:' ? '; Secure' : ''
+      document.cookie = key + '=1; Max-Age=31536000; Path=/; SameSite=Lax' + secure + domain
       saved = cookieOff()
     } catch {
       /* Local storage can still persist the choice. */
@@ -65,8 +68,10 @@
   }
 
   // Unload third-party libraries in another open tab or a restored page.
+  let refreshing = false
   function refresh() {
-    if (started && blocked()) {
+    if (started && !refreshing && blocked()) {
+      refreshing = true
       window.pdPixel?.setConsent?.({ analytics: false, marketing: false })
       clearTracking()
       location.reload()
