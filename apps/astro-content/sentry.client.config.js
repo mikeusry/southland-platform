@@ -52,7 +52,7 @@ function isVendorNoise(event) {
   return files.every(isVendor)
 }
 
-Sentry.init({
+if (window.slTrackingAllowed?.() && !location.pathname.startsWith('/advertising-policy')) Sentry.init({
   dsn: 'https://2cd735876d8ac86479ca9b7ea11b6960@o4510754307178496.ingest.us.sentry.io/4511174165856256',
 
   environment: import.meta.env.MODE || 'production',

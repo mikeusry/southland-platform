@@ -486,3 +486,41 @@ test('utm_campaign stays untouched when no Google click id is present', () => {
   assert.equal(campaignValue(getFirstTouchAttrs(), '_pd_ft_utm_campaign'), NON_GOOGLE_UTM_CAMPAIGN)
   assert.equal(clickIds(getFirstTouchAttrs(), '_pd_ft_').length, 0)
 })
+
+test('tracking opt-out removes ad identifiers but preserves fulfillment data', async () => {
+  const prior = Object.getOwnPropertyDescriptor(globalThis, 'window')
+  try {
+    Object.defineProperty(globalThis, 'window', {
+      configurable: true,
+      value: { slTrackingAllowed: () => false },
+    })
+    const { planGoogleClickCheckoutStamp } = await import('./cart')
+    const operational = [
+      { key: '_pd_brand', value: 'southland' },
+      { key: '_nexus_cid', value: 'shipment' },
+      { key: 'engraving', value: 'keep' },
+    ]
+    const mixed = [
+      ...operational,
+      { key: '_pd_ft_gclid', value: 'old' },
+      { key: '_pd_user_id', value: 'browser' },
+    ]
+    const plan = planGoogleClickCheckoutStamp(
+      {
+        id: 'cart',
+        checkoutUrl: 'https://example.test/',
+        attributes: mixed,
+        lines: [{ id: 'line', attributes: mixed }],
+      } as Parameters<typeof planGoogleClickCheckoutStamp>[0],
+      [],
+      []
+    )
+    assert.deepEqual(plan.attributes, operational)
+    assert.deepEqual(plan.lineUpdates, [{ id: 'line', attributes: operational }])
+    assert.deepEqual(getAttributionAttrs(), [])
+    assert.deepEqual(getFirstTouchAttrs(), [])
+  } finally {
+    if (prior) Object.defineProperty(globalThis, 'window', prior)
+    else Reflect.deleteProperty(globalThis, 'window')
+  }
+})

@@ -326,6 +326,10 @@ export async function captureLandingAttribution(): Promise<void> {
   }
 }
 
-if (typeof window !== 'undefined' && typeof localStorage !== 'undefined') {
+if (
+  typeof window !== 'undefined' &&
+  window.slTrackingAllowed?.() !== false &&
+  typeof localStorage !== 'undefined'
+) {
   void captureLandingAttribution()
 }

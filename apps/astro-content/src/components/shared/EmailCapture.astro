@@ -220,6 +220,7 @@ const buttonClasses =
       }
       const utm: Record<string, string> = {}
       for (const key of utmKeys) {
+        if (window.slTrackingAllowed?.() === false) break
         let fromSession = ''
         try {
           fromSession = sessionStorage.getItem(`sl_${key}`) || ''

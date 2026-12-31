@@ -1,0 +1,91 @@
+---
+import privacy from '../lib/tracking-privacy.js?raw'
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Advertising Policy | Southland Organics</title>
+    <script is:inline set:html={privacy} />
+  </head>
+  <body>
+    <main>
+      <a href="/">Southland Organics</a>
+      <h1>Advertising Policy</h1>
+      <p>
+        We use cookies and similar tools to measure visits, understand which ads lead to purchases
+        and show relevant ads. These tools can share page visits, product activity and click
+        identifiers with advertising partners including Google, Meta, Simpli.fi and OpenAI.
+      </p>
+      <p>
+        Turn off optional website tracking for this browser. You can still shop and check out. We’ll
+        still use information needed for your cart, orders and site security.
+      </p>
+      <p>
+        This choice applies to this browser on Southland Organics. Clearing site data can reset it.
+        We also honor Global Privacy Control. This setting does not unsubscribe you from email.
+      </p>
+      <p>Save any unfinished forms first. Other Southland tabs may refresh to stop tracking.</p>
+      <button hidden id="turn-off" type="button">Turn off tracking on this browser</button>
+      <p id="choice" role="status"></p>
+      <noscript
+        >Optional tracking scripts require JavaScript. You can also enable Global Privacy Control in
+        a supported browser.</noscript
+      >
+      <a href="/pages/privacy-policy">Privacy Policy</a>
+    </main>
+    <script is:inline>
+      const control = document.getElementById('turn-off')
+      const message = document.getElementById('choice')
+      if (window.slTrackingAllowed()) control.hidden = false
+      else message.textContent = 'Optional tracking is off in this browser.'
+      control.onclick = () => {
+        if (window.slTrackingOff()) {
+          control.hidden = true
+          message.textContent = 'Optional tracking is now off in this browser.'
+        } else {
+          message.textContent =
+            'Your browser could not save your choice. Enable Global Privacy Control to opt out.'
+        }
+      }
+    </script>
+  </body>
+</html>
+<style>
+  body {
+    margin: 0;
+    background: #f8faf6;
+    color: #193d34;
+    font:
+      1rem/1.6 system-ui,
+      sans-serif;
+  }
+  main {
+    max-width: 38rem;
+    margin: 6vh auto;
+    padding: 1.5rem;
+  }
+  h1 {
+    font:
+      bold clamp(2rem, 6vw, 3rem)/1.15 Georgia,
+      serif;
+  }
+  a {
+    color: #205944;
+    text-underline-offset: 0.2em;
+  }
+  button {
+    background: #205944;
+    color: white;
+    padding: 0.7rem 1rem;
+    border: 0;
+    border-radius: 0.4rem;
+    font: inherit;
+    cursor: pointer;
+  }
+  #choice {
+    font-weight: 600;
+  }
+</style>

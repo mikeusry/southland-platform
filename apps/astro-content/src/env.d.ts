@@ -31,6 +31,8 @@ interface PointDogPixel {
 }
 
 interface Window {
+  slTrackingAllowed?: () => boolean
+  slTrackingOff?: () => boolean
   /** point.dog analytics pixel */
   pdPixel?: PointDogPixel
 
