@@ -1,6 +1,7 @@
 import type { FooterData } from '@southland/ui-schema'
 
 interface FooterProps extends FooterData {
+  advertisingPolicyHref?: string
   /** URL for the white logo (used on green background) */
   whiteLogoUrl?: string
   /** URL for the molecules background pattern */
@@ -48,6 +49,7 @@ const DEFAULT_WHITE_LOGO_URL =
   'https://res.cloudinary.com/southland-organics/image/upload/f_auto,q_auto,w_400/Southland%20Website/Southland%20Branding/logos/Southland_Organics_Square_White_tuwhqk'
 
 export function Footer({
+  advertisingPolicyHref,
   columns,
   copyright,
   socialLinks,
@@ -611,6 +613,14 @@ export function Footer({
               >
                 Privacy Policy
               </a>
+              {advertisingPolicyHref && (
+                <>
+                  <span>|</span>
+                  <a href={advertisingPolicyHref} className="py-1 text-xs hover:underline">
+                    Advertising Policy
+                  </a>
+                </>
+              )}
               <span>|</span>
               <a
                 href="https://www.southlandorganics.com/pages/shipping-policy"

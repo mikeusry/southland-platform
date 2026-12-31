@@ -170,7 +170,7 @@ export default function ChatWidget() {
 
   // ─── Proactive engagement ─────────────────────────────────────────────
   useEffect(() => {
-    if (open || hasSeenProactive()) return // Don't trigger if already open or seen today
+    if (window.slTrackingAllowed?.() === false || open || hasSeenProactive()) return // Don't trigger if already open or seen today
 
     const visits = trackVisit()
     const path = window.location.pathname.toLowerCase()

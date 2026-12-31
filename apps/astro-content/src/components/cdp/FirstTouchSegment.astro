@@ -92,7 +92,7 @@ const copy = cfg && segment !== 'general' ? COPY[segment as Exclude<SegmentId, '
 {/* Stamp sl_segment on first touch (only if no persona/segment chosen yet). */}
 <script is:inline define:vars={{ segment }}>
   ;(function () {
-    if (!segment || segment === 'general') return
+    if (!window.slTrackingAllowed?.() || !segment || segment === 'general') return
     try {
       var c = '; ' + document.cookie
       function has(name) {

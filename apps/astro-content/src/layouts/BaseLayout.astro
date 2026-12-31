@@ -1,4 +1,5 @@
 ---
+import privacy from '../lib/tracking-privacy.js?raw'
 import '../styles/global.css';
 import Header from '../components/shared/Header.astro';
 import Footer from '../components/shared/Footer.astro';
@@ -61,8 +62,9 @@ const openaiAdsPixelId =
 <!doctype html>
 <html lang="en">
   <head>
+    <script is:inline set:html={privacy} />
     <meta charset="UTF-8" />
-    <script is:inline set:html={earlyGoogleClickCaptureSource()} />
+    <script is:inline set:html={`if(window.slTrackingAllowed?.()){${earlyGoogleClickCaptureSource()}}`} />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="generator" content={Astro.generator} />
 
@@ -128,35 +130,26 @@ const openaiAdsPixelId =
         endpoint: pixelEndpoint
       };
     </script>
-    <script src="https://cdn.point.dog/pixel/pd-pixel.min.js?v=2.4.6-cart1" async></script>
+    <script is:inline>
+      if (window.slTrackingAllowed?.()) {
+        const pixel = document.createElement('script')
+        pixel.src = 'https://cdn.point.dog/pixel/pd-pixel.min.js?v=2.4.6-cart1'
+        document.head.append(pixel)
+      }
+    </script>
 
-    <!-- Simpli.fi organization tag — "Southland Organics SITE RT"
-         (org 554212, tag id 281561).
-
-         🛑 This tag was ISSUED but never installed. Verified 2026-08-11: the
-         `SO - SITE RT- Poultry` retargeting segment reads user_count 1,
-         active false, days_inactive 126 — it has been collecting nobody
-         because the tag it depends on was never on the site. Meanwhile D2's
-         equivalent tag, which IS installed, holds 2,677 users.
-
-         Site-retargeting audiences are "this tag + URL rules", so nothing
-         Simpli.fi can retarget on southlandorganics.com works without it.
-
-         🛑 Do not swap in JockShock's tag (5e5a79bc…) or D2's (18f08d36…).
-         Wrong tag pools unrelated audiences together and ruins both.
-
-         Conversion tracking additionally needs this tag with tx_val/tx_id on
-         the Shopify order-status page — that store is shared with JockShock,
-         so both tags belong there. Not done here. -->
-    <script
-      is:inline
-      async
-      src="https://tag.simpli.fi/sifitag/679871f8-7c57-41b4-a4c9-7fd24de2efb4"
-    ></script>
+    <script is:inline>
+      if (window.slTrackingAllowed?.()) {
+        const tag = document.createElement('script')
+        tag.src = 'https://tag.simpli.fi/sifitag/679871f8-7c57-41b4-a4c9-7fd24de2efb4'
+        document.head.append(tag)
+      }
+    </script>
 
     <!-- Meta Pixel -->
     <script is:inline>
-      !function(f,b,e,v,n,t,s)
+      if (window.slTrackingAllowed?.()) {
+        !function(f,b,e,v,n,t,s)
       {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
       n.callMethod.apply(n,arguments):n.queue.push(arguments)};
       if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
@@ -172,44 +165,31 @@ const openaiAdsPixelId =
         });
       window.__pdPageViewEventId = pageViewEventId;
       fbq('track', 'PageView', {}, { eventID: pageViewEventId });
+    }
     </script>
-    <noscript>
-      <img height="1" width="1" style="display:none"
-        src="https://www.facebook.com/tr?id=2459921147627824&ev=PageView&noscript=1"
-      />
-    </noscript>
-
     <!-- OpenAI Ads Pixel (ChatGPT Ads). Server-side CAPI dedups on event_id + type. -->
     <script is:inline define:vars={{ openaiAdsPixelId }}>
-      !function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f)}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");
+      if (window.slTrackingAllowed?.()) {
+        !function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f)}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");
       oaiq("init",{pixelId:openaiAdsPixelId});
       oaiq("measure","page_viewed",{type:"contents"});
+    }
     </script>
 
     <!-- Google Tag Manager -->
     {gtmContainerId && (
       <script is:inline define:vars={{ gtmContainerId }}>
+        if (window.slTrackingAllowed?.()) {
         (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
         new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
         j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
         })(window,document,'script','dataLayer', gtmContainerId);
-      </script>
+      }
+    </script>
     )}
   </head>
   <body class="min-h-screen flex flex-col">
-    <!-- Google Tag Manager (noscript) -->
-    {gtmContainerId && (
-      <noscript>
-        <iframe
-          src={`https://www.googletagmanager.com/ns.html?id=${gtmContainerId}`}
-          height="0"
-          width="0"
-          style="display:none;visibility:hidden"
-        ></iframe>
-      </noscript>
-    )}
-
     <Header />
 
     <main class="flex-1">

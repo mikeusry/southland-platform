@@ -255,7 +255,17 @@ function withValidatedCampaign(
  * flows via cart line item properties, making it checkout-backend-agnostic.
  * Works with Shopify, Medusa, or any self-hosted checkout.
  */
+function trackingOff(): boolean {
+  return typeof window !== 'undefined' && window.slTrackingAllowed?.() === false
+}
+
+// Keep the shop identity and operational cart ID used by the shipping service.
+function withoutTracking<T extends { key: string }>(attrs: T[]): T[] {
+  return attrs.filter(({ key }) => !key.startsWith('_pd_') || key === '_pd_brand')
+}
+
 export function getAttributionAttrs(): Array<{ key: string; value: string }> {
+  if (trackingOff()) return []
   if (typeof window === 'undefined') return []
   const cookieHeader = typeof document === 'undefined' ? '' : document.cookie
   return withLiveMetaFbc(readStoredLastTouchAttrs(), cookieHeader)
@@ -351,6 +361,7 @@ function readStoredLastTouchAttrs(): Array<{ key: string; value: string }> {
  * on the orders table, giving us first-touch vs last-touch attribution on every order.
  */
 export function getFirstTouchAttrs(): Array<{ key: string; value: string }> {
+  if (trackingOff()) return []
   if (typeof window === 'undefined') return []
   try {
     const raw = localStorage.getItem(PD_FIRST_TOUCH_KEY)
@@ -442,6 +453,7 @@ function getCartLevelAttributionAttrs(): Array<{ key: string; value: string }> {
   } catch (_err) {
     /* localStorage may be unavailable */
   }
+  if (trackingOff()) return attrs
   try {
     const uid = localStorage.getItem('_pd_uid')
     if (uid) attrs.push({ key: '_pd_user_id', value: uid })
@@ -479,6 +491,7 @@ function getCartLevelAttributionAttrs(): Array<{ key: string; value: string }> {
  */
 function getLineAttributionStamp(): CartLineAttribute[] {
   const cid = getNexusCid()
+  if (trackingOff()) return [{ key: NEXUS_CID_KEY, value: cid }]
   const attrAttrs = getAttributionAttrs()
   const ftAttrs = getFirstTouchAttrs()
 
@@ -503,6 +516,14 @@ function getLineAttributionStamp(): CartLineAttribute[] {
 
 function stampLines(lines: CartLineInput[]): CartLineInput[] {
   const stamp = getLineAttributionStamp()
+  if (trackingOff())
+    return lines.map((line) => ({
+      ...line,
+      attributes: [
+        ...withoutTracking(line.attributes ?? []).filter((a) => a.key !== NEXUS_CID_KEY),
+        ...stamp,
+      ],
+    }))
   const stampKeys = new Set(stamp.map((a) => a.key))
 
   return lines.map((line) => ({
@@ -571,6 +592,7 @@ function attributionBagFromPdAttrs(
 export function syncAttributionLocalStorageAfterIdentityChange(
   mergedPdAttrs: Array<{ key: string; value: string }>
 ): void {
+  if (trackingOff()) return
   if (typeof window === 'undefined') return
   try {
     const raw = localStorage.getItem(PD_ATTRIBUTION_KEY)
@@ -602,7 +624,7 @@ async function syncCartLineAttribution(
   identityChanged: boolean
 ): Promise<Cart> {
   const stamp = getLineAttributionStamp()
-  if (stamp.length === 0) return cart
+  if (trackingOff() || stamp.length === 0) return cart
 
   const updates: CartLineUpdateInput[] = []
 
@@ -730,6 +752,10 @@ export function mergeCartAttributes(
   existing: Array<{ key: string; value: string }>,
   fresh: Array<{ key: string; value: string }>
 ): Array<{ key: string; value: string }> {
+  if (trackingOff()) {
+    const kept = new Map(withoutTracking([...existing, ...fresh]).map((a) => [a.key, a.value]))
+    return Array.from(kept, ([key, value]) => ({ key, value }))
+  }
   const REFRESHABLE = new Set(['_pd_user_id', '_pd_session_id'])
   const FRESH_WINS = new Set<string>(GOOGLE_CLICK_ATTR_KEYS)
   const PAIRED_WINS = new Set<string>(CLICK_PAIRED_CART_KEYS)
@@ -873,7 +899,14 @@ export function planGoogleClickCheckoutStamp(
   const lineUpdates: CartLineUpdateInput[] = []
   // No stored Google click means nothing to stamp: leave every line as the
   // shopper's own change left it, the same as before this stamp existed.
-  const lines = clickAttrs.length > 0 ? cart.lines : []
+  if (trackingOff()) {
+    for (const line of cart.lines) {
+      const original = line.attributes ?? []
+      const clean = withoutTracking(original)
+      if (original.length !== clean.length) lineUpdates.push({ id: line.id, attributes: clean })
+    }
+  }
+  const lines = !trackingOff() && clickAttrs.length > 0 ? cart.lines : []
   for (const line of lines) {
     const lineAttrs = line.attributes ?? []
     const hasPaidClick = winningPaidNetworkFromCartAttrs(lineAttrs) !== null
@@ -936,6 +969,7 @@ function storedClickNeedsWrite(stored: AttributionBag, cart: Cart): boolean {
  * call cartCreate, and does not write when the cart pair is current or newer.
  */
 export async function restampCartAfterAccountReturn(): Promise<Cart | null> {
+  if (trackingOff()) return null
   const stored = loadGoogleClickStore()
   if (!stored || !getCartId()) return null
   try {

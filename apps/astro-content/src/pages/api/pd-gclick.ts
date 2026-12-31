@@ -33,7 +33,11 @@ export const POST: APIRoute = async ({ request }) => {
   const now = Date.now()
   const headers = new Headers({ 'Cache-Control': 'no-store' })
   try {
-    if (!isSameSitePdGclickRequest(request.headers)) {
+    if (
+      request.headers.get('sec-gpc') === '1' ||
+      /(?:^|;\s*)sl_tracking_off=1(?:;|$)/.test(request.headers.get('cookie') ?? '') ||
+      !isSameSitePdGclickRequest(request.headers)
+    ) {
       return new Response(null, { status: 204, headers })
     }
     const text = await request.text()

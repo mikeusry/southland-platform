@@ -88,7 +88,7 @@ function str(v: unknown): string | null {
  * Listing clicks (srsltid, no gclid) do not get a fake gclid.
  */
 export function getAttribution(): Attribution {
-  if (typeof window === 'undefined') {
+  if (typeof window === 'undefined' || window.slTrackingAllowed?.() === false) {
     return {
       gclid: null,
       utm_source: null,
