@@ -1,0 +1,65 @@
+<script is:inline src="/ad-choices.js"></script>
+<div style="text-align:center;padding:12px">
+  <button id="d2-ad-settings" type="button" style="text-decoration:underline"
+    >Advertising choices</button
+  >
+</div>
+<section hidden id="d2-ad-panel" aria-label="Advertising choices">
+  <h2>Allow advertising cookies?</h2>
+  <p>
+    With your permission we use optional analytics and share visits, activity and click identifiers
+    with Google, Meta and other advertising partners. You can change your choice in the footer. We
+    record this browser’s choice on our server. Permission lasts 30 days and you can withdraw it at
+    any time.
+  </p>
+  <a href="/advertising-policy/">Advertising policy</a>
+  <p role="status" id="d2-ad-status"></p>
+  <div>
+    <button type="button" id="d2-ad-no">Decline</button><button type="button" id="d2-ad-yes"
+      >Allow</button
+    >
+  </div>
+</section>
+<style>
+  #d2-ad-panel {
+    position: fixed;
+    z-index: 9999;
+    bottom: 1rem;
+    left: 1rem;
+    max-width: min(28rem, 100vw - 2rem);
+    max-height: 85vh;
+    overflow: auto;
+    background: white;
+    color: #143440;
+    border: 1px solid #c2dbdc;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 8px 36px #00293830;
+    font: 15px/1.45 system-ui;
+  }
+  h2 {
+    font-size: 20px;
+    font-weight: 700;
+  }
+  p {
+    margin: 8px 0;
+  }
+  a {
+    text-decoration: underline;
+  }
+  section div {
+    display: flex;
+    gap: 12px;
+  }
+  section button {
+    flex: 1;
+    background: #09556a;
+    color: white;
+    padding: 11px;
+    border-radius: 8px;
+    font-weight: 600;
+  }
+  button:disabled {
+    opacity: 0.45;
+  }
+</style>

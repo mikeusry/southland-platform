@@ -1,3 +1,4 @@
+import { observeDocument } from './lib/ad-choice'
 /**
  * Astro Middleware — Route handling + legacy redirects
  *
@@ -304,5 +305,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
 
   // Everything is Astro-owned — let Astro handle it
-  return next()
+  const response = await next()
+  observeDocument(context.request, response, context.locals)
+  return response
 })

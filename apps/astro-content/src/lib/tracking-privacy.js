@@ -8,7 +8,8 @@
     try {
       if (navigator.globalPrivacyControl === true || cookieOff()) return true
       const saved = localStorage.getItem('pd_consent')
-      if (!saved) return false
+      if (!saved || !/(?:^|;\s*)__Host-sl-choice-v2=[a-f0-9-]{36}(?:;|$)/.test(document.cookie))
+        return true
       const choice = JSON.parse(saved)
       return choice?.analytics !== true || choice?.marketing !== true
     } catch {

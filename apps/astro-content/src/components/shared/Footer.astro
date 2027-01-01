@@ -1,4 +1,5 @@
 ---
+import AdChoices from './AdChoices.astro'
 /**
  * Footer Component - Wrapper for shared @southland/ui-react Footer
  * Data loaded from layout.json (synced from Shopify Storefront API)
@@ -69,3 +70,5 @@ const columns = [...baseColumns, podcastColumn]
   socialLinks={layout.footer.socialLinks}
   logoUrl={layout.header.logoUrl}
 />
+
+<AdChoices />
