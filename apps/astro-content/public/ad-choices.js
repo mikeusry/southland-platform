@@ -42,7 +42,7 @@
     window.dispatchEvent(new CustomEvent('pd-consent-update', { detail: { marketing: on } }))
   }
   if (d2) apply(false)
-  async function server(action) {
+  async function server(action, first = true) {
     const response = await fetch('/api/ad-choice', {
       method: action ? 'POST' : 'GET',
       cache: 'no-store',
@@ -50,6 +50,15 @@
       headers: action ? { 'x-ad-choice': action } : {},
       keepalive: !!action,
     })
+    if (
+      response.status === 428 &&
+      first &&
+      action === 'grant' &&
+      !gpc() &&
+      read() === 'allow-cleanup'
+    ) {
+      return server(action, false)
+    }
     if (!response.ok) throw Error('Unavailable')
     const data = await response.json()
     if (typeof data.allowed !== 'boolean') throw Error('Invalid choice')
@@ -64,42 +73,72 @@
       no = el('no')
     if (!panel || !settings || !status || !yes || !no) return
     let busy = false
+    // Persist uncertainty before POST. A grant response can be lost after the
+    // server committed it. Never restore permission from an unfinished request.
+    let failedAllow = ['allow-cleanup', 'allow-failed'].includes(read())
+    let cleanupNeeded = read() === 'allow-cleanup'
+    let pendingWithdrawal = read() === 'pending'
     const show = () => {
       panel.hidden = false
-      yes.disabled = gpc() || busy || read() === 'pending'
+      yes.disabled = gpc() || busy || pendingWithdrawal
       no.disabled = busy
-      no.textContent = allowed() ? 'Withdraw permission' : 'Decline'
-      status.textContent = gpc()
-        ? 'Global Privacy Control keeps advertising off.'
+      yes.textContent = failedAllow ? 'Retry Allow' : 'Allow'
+      no.textContent = pendingWithdrawal
+        ? 'Retry withdrawal'
         : allowed()
-          ? 'Advertising is on for this browser.'
-          : 'Advertising is off for this browser.'
+          ? 'Withdraw permission'
+          : 'Decline'
+      status.textContent = pendingWithdrawal
+        ? 'Advertising is blocked here. We could not confirm your withdrawal. Please retry.'
+        : gpc()
+          ? 'Global Privacy Control keeps advertising off.'
+          : failedAllow
+            ? 'We could not confirm Allow. Advertising is off. Retry Allow or decline.'
+            : allowed()
+              ? 'Advertising is on for this browser.'
+              : 'Advertising is off for this browser.'
     }
     settings.onclick = () => {
       show()
       no.focus()
     }
-    function off() {
+    function off(marker = 'no') {
       confirmed = false
-      cookie(key, 'no')
+      cookie(key, marker)
       if (d2) cookie('d2_ads_v1', 'no')
       if (!d2) window.slTrackingOff?.()
       apply(false)
       window.fbq?.('consent', 'revoke')
     }
-    async function choose(on) {
-      if (busy || (on && gpc())) return
-      busy = true
-      if (!on) {
-        off()
-        cookie(key, 'pending')
+    async function cleanup() {
+      try {
+        if ((await server('withdraw')) !== false) return false
+        cookie(key, 'allow-failed')
+        cleanupNeeded = false
+        return true
+      } catch {
+        return false
       }
+    }
+    async function choose(on) {
+      if (busy || (on && (gpc() || pendingWithdrawal || read() === 'pending'))) return
+      busy = true
       show()
       status.textContent = 'Saving your choice…'
       try {
+        if (on) {
+          if (cleanupNeeded && !(await cleanup())) return
+          if (gpc()) return
+          cookie(key, 'allow-cleanup')
+          if (read() !== 'allow-cleanup') throw Error('Cookie blocked')
+          cleanupNeeded = true
+        } else {
+          pendingWithdrawal = true
+          off('pending')
+        }
         if (
           (await server(on ? 'grant' : 'withdraw')) !== on ||
-          (on && (gpc() || !(await server())))
+          (on && (gpc() || !(await server()) || gpc() || read() !== 'allow-cleanup'))
         )
           throw Error('Not saved')
         if (on && !d2) {
@@ -113,21 +152,23 @@
           throw Error('Opt-out remains')
         if (d2) cookie('d2_ads_v1', value)
         confirmed = on
+        failedAllow = cleanupNeeded = pendingWithdrawal = false
         apply(on)
         panel.hidden = true
         if (on && d2) window.dispatchEvent(new Event('d2-ads-granted'))
         else location.reload()
       } catch {
-        off()
-        cookie(key, 'pending')
-        busy = false
-        show()
-        yes.disabled = true
-        status.textContent =
-          'Advertising is blocked here. We could not confirm the server update. Retry to save your withdrawal.'
-        no.textContent = 'Retry withdrawal'
+        if (on && read() !== 'pending') {
+          failedAllow = true
+          off(cleanupNeeded ? 'allow-cleanup' : 'allow-failed')
+          if (cleanupNeeded) await cleanup()
+        } else {
+          pendingWithdrawal = true
+          off('pending')
+        }
       } finally {
         busy = false
+        if (!panel.hidden) show()
       }
     }
     yes.onclick = () => choose(true)
@@ -142,7 +183,18 @@
     window.addEventListener('storage', sync)
     window.addEventListener('pageshow', sync)
     window.addEventListener('focus', sync)
-    if (read() === 'pending' || (gpc() && read() && read() !== 'no')) return choose(false)
+    if (pendingWithdrawal) return choose(false)
+    if (failedAllow) {
+      if (cleanupNeeded) {
+        busy = true
+        show()
+        await cleanup()
+        busy = false
+      }
+      show()
+      return
+    }
+    if (gpc() && read() && read() !== 'no') return choose(false)
     if (!read() || read() === 'no') {
       if (!read() && !gpc()) show()
       return
