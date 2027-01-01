@@ -1,4 +1,5 @@
 ---
+import AdChoices from '../components/shared/AdChoices.astro'
 import privacy from '../lib/tracking-privacy.js?raw'
 ---
 
@@ -28,29 +29,13 @@ import privacy from '../lib/tracking-privacy.js?raw'
         We also honor Global Privacy Control. This setting does not unsubscribe you from email.
       </p>
       <p>Save any unfinished forms first. Other Southland tabs may refresh to stop tracking.</p>
-      <button hidden id="turn-off" type="button">Turn off tracking on this browser</button>
-      <p id="choice" role="status"></p>
+      <AdChoices />
       <noscript
         >Optional tracking scripts require JavaScript. You can also enable Global Privacy Control in
         a supported browser.</noscript
       >
       <a href="/pages/privacy-policy">Privacy Policy</a>
     </main>
-    <script is:inline>
-      const control = document.getElementById('turn-off')
-      const message = document.getElementById('choice')
-      if (window.slTrackingAllowed()) control.hidden = false
-      else message.textContent = 'Optional tracking is off in this browser.'
-      control.onclick = () => {
-        if (window.slTrackingOff()) {
-          control.hidden = true
-          message.textContent = 'Optional tracking is now off in this browser.'
-        } else {
-          message.textContent =
-            'Your browser could not save your choice. Enable Global Privacy Control to opt out.'
-        }
-      }
-    </script>
   </body>
 </html>
 <style>

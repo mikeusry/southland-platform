@@ -636,7 +636,16 @@ test('Southland opt-outs stop optional tags and clear only tracking storage', as
   const { readFileSync } = await import('node:fs')
   const { runInNewContext } = await import('node:vm')
   const source = readFileSync(new URL('./tracking-privacy.js', import.meta.url), 'utf8')
-  for (const choice of ['fresh', 'refused', 'marketing', 'gpc', 'cookie', 'blocked', 'invalid']) {
+  for (const choice of [
+    'fresh',
+    'granted',
+    'refused',
+    'marketing',
+    'gpc',
+    'cookie',
+    'blocked',
+    'invalid',
+  ]) {
     const storage: Record<string, unknown> = {
       _pd_uid: 'old',
       pd_event_queue: '[]',
@@ -644,11 +653,13 @@ test('Southland opt-outs stop optional tags and clear only tracking storage', as
       _nexus_cid: 'shipping',
     }
     const consent =
-      choice === 'invalid'
-        ? 'bad'
-        : ['refused', 'marketing'].includes(choice)
-          ? JSON.stringify({ analytics: choice === 'marketing', marketing: false })
-          : null
+      choice === 'granted'
+        ? JSON.stringify({ analytics: true, marketing: true })
+        : choice === 'invalid'
+          ? 'bad'
+          : ['refused', 'marketing'].includes(choice)
+            ? JSON.stringify({ analytics: choice === 'marketing', marketing: false })
+            : null
     Object.assign(storage, {
       getItem: () => {
         if (choice === 'blocked') throw Error('blocked')
@@ -666,13 +677,18 @@ test('Southland opt-outs stop optional tags and clear only tracking storage', as
       navigator: { globalPrivacyControl: choice === 'gpc' },
       localStorage: storage,
       document: {
-        cookie: choice === 'cookie' ? 'sl_tracking_off=1' : '',
+        cookie:
+          choice === 'granted'
+            ? '__Host-sl-choice-v2=' + 'a'.repeat(36)
+            : choice === 'cookie'
+              ? 'sl_tracking_off=1'
+              : '',
         addEventListener: () => {},
       },
     }
     runInNewContext(source, context)
-    assert.equal(context.window.slTrackingAllowed(), choice === 'fresh', choice)
-    assert.equal(storage._pd_uid, choice === 'fresh' ? 'old' : undefined)
+    assert.equal(context.window.slTrackingAllowed(), choice === 'granted', choice)
+    assert.equal(storage._pd_uid, choice === 'granted' ? 'old' : undefined)
     assert.equal(storage.southland_cart_id, 'cart')
     assert.equal(storage._nexus_cid, 'shipping')
   }
